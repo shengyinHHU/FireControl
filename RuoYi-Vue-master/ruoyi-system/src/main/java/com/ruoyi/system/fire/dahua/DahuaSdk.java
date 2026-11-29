@@ -44,11 +44,12 @@ public class DahuaSdk {
   DahuaEndpointStore.Endpoint connection=properties.resolveEndpoint(endpoint);
   if(connection!=endpoint)log.info("Dahua tunnel camera={} device={}:{} local={}:{}",endpoint.cameraId(),endpoint.host(),endpoint.port(),connection.host(),connection.port());
   Call call;synchronized(this){if(stopping)throw new IllegalStateException("对讲服务正在关闭");call=new Call(runtime(),audio,failed);calls.add(call);}
-  try{call.open(connection,properties.credential(endpoint.credentialRef()));return call;}
+  try{call.open(endpoint,connection,properties.credential(endpoint.credentialRef()));return call;}
   catch(RuntimeException|LinkageError e){call.close();throw e;}
  }
  public final class Call implements Channel {
   private final NetSDKLib lib;private NetSDKLib.LLong login=new NetSDKLib.LLong(0),talk=new NetSDKLib.LLong(0);
+  private DahuaGateway gateway;
   private Consumer<byte[]> output;private Consumer<String> failed;private volatile boolean closed;private final java.util.concurrent.atomic.AtomicBoolean formatLogged=new java.util.concurrent.atomic.AtomicBoolean();
   private final NetSDKLib.fAudioDataCallBackEx callback=(h,info,flag,user)->{
    if(closed||flag!=1||info==null||info.pRawBuf==null||info.dwRawBufSize<=0||info.dwRawBufSize>64000)return;
@@ -59,8 +60,13 @@ public class DahuaSdk {
   };
   Call(NetSDKLib l,Consumer<byte[]> a,Consumer<String> f){lib=l;output=a;failed=f;}
   private IllegalStateException error(String action){return new IllegalStateException(action+String.format("，SDK错误码0x%08x",lib.CLIENT_GetLastError()));}
-  private synchronized void open(DahuaEndpointStore.Endpoint e,DahuaProperties.Credential credential){
+  private synchronized void open(DahuaEndpointStore.Endpoint original,DahuaEndpointStore.Endpoint e,DahuaProperties.Credential credential){
    if(closed)throw new IllegalStateException("对讲已取消");
+   if(properties.getGateway().isEnabled()){
+    try{gateway=new DahuaGateway(original,properties.getGateway());e=gateway.endpoint();log.info("Dahua dynamic gateway camera={} device={}:{}",original.cameraId(),original.host(),original.port());}
+    catch(DahuaGateway.Unavailable failure){if(e==original)throw new IllegalStateException(failure.getMessage(),failure);log.warn("Dahua dynamic gateway not yet available; using existing legacy mapping for camera={}",original.cameraId());}
+    catch(java.io.IOException failure){throw new IllegalStateException(failure.getMessage(),failure);}
+   }
    var in=new NetSDKLib.NET_IN_LOGIN_WITH_HIGHLEVEL_SECURITY();in.szIP=e.host().getBytes(StandardCharsets.UTF_8);in.nPort=e.port();in.szUserName=credential.getUsername().getBytes(StandardCharsets.UTF_8);in.szPassword=credential.getPassword().getBytes(StandardCharsets.UTF_8);
    var out=new NetSDKLib.NET_OUT_LOGIN_WITH_HIGHLEVEL_SECURITY();try{login=lib.CLIENT_LoginWithHighLevelSecurity(in,out);}finally{Arrays.fill(in.szPassword,(byte)0);}
    if(login.longValue()==0)throw error("摄像机登录失败");
@@ -88,7 +94,7 @@ public class DahuaSdk {
   public synchronized void close(){
    if(closed)return;closed=true;
    try{if(talk.longValue()!=0){if(!lib.CLIENT_StopTalkEx(talk))log.warn("Dahua StopTalk failed code={}",lib.CLIENT_GetLastError());talk.setValue(0);}}
-   finally{try{if(login.longValue()!=0){if(!lib.CLIENT_Logout(login))log.warn("Dahua Logout failed code={}",lib.CLIENT_GetLastError());login.setValue(0);}}finally{calls.remove(this);}}
+   finally{try{if(login.longValue()!=0){if(!lib.CLIENT_Logout(login))log.warn("Dahua Logout failed code={}",lib.CLIENT_GetLastError());login.setValue(0);}}finally{if(gateway!=null){gateway.close();gateway=null;}calls.remove(this);}}
   }
  }
  @PreDestroy public synchronized void close(){stopping=true;for(Call c:List.copyOf(calls))c.close();if(sdk!=null){sdk.CLIENT_Cleanup();sdk=null;}}

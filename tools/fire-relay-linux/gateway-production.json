@@ -1,0 +1,7 @@
+{
+  "local_port": 33880,
+  "server_port": 33880,
+  "allowed_cidrs": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
+  "allowed_ports": [37777],
+  "max_connections": 128
+}

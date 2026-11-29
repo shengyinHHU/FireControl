@@ -43,6 +43,9 @@ SQL/Dump*.sql
 
 # Local SMS server credentials (never bundled into source or frontend).
 RuoYi-Vue-master/config/fire-sms-local.properties
+# Private camera source is ignored by Git; Maven explicitly packages it into the backend JAR.
+RuoYi-Vue-master/config/fire-dahua-local.properties
+outputs/firecontrol-production/
 RuoYi-Vue-master/config/fire-relay-local.properties
 RuoYi-Vue-master/config/fire-relay-private/
 tools/fire-relay/.build/

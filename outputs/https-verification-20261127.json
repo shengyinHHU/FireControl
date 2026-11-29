@@ -1,0 +1,59 @@
+{
+  "checked_at": "2026-11-27T17:14:29.683619+08:00",
+  "base_url": "https://dcjd.jnrhtx.top:18880",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 5536
+    },
+    {
+      "path": "/login",
+      "status": 200,
+      "bytes": 5536
+    },
+    {
+      "path": "/fire/dashboard",
+      "status": 200,
+      "bytes": 5536
+    },
+    {
+      "path": "/prod-api/captchaImage",
+      "status": 200,
+      "bytes": 56,
+      "api_code": 200
+    },
+    {
+      "path": "/static/js/index-PWtM1O7n.js",
+      "status": 200,
+      "bytes": 1760723
+    },
+    {
+      "path": "/static/css/index-D0fq9tH0.css",
+      "status": 200,
+      "bytes": 477188
+    },
+    {
+      "url": "http://dcjd.jnrhtx.top:18880/fire/dashboard?https_check=1",
+      "status": 308,
+      "location": "https://dcjd.jnrhtx.top:18880/fire/dashboard?https_check=1"
+    },
+    {
+      "url": "http://218.94.2.84:18880/fire/dashboard?https_check=1",
+      "status": 308,
+      "location": "https://dcjd.jnrhtx.top:18880/fire/dashboard?https_check=1"
+    },
+    {
+      "tls": "TLSv1.2",
+      "cipher": "ECDHE-RSA-AES256-GCM-SHA384",
+      "certificate_verified": true,
+      "expires_utc": "Feb 23 23:59:59 2027 GMT"
+    },
+    {
+      "tls": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "certificate_verified": true,
+      "expires_utc": "Feb 23 23:59:59 2027 GMT"
+    }
+  ]
+}

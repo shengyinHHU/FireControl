@@ -32,7 +32,7 @@ import (
 	"time"
 )
 
-const version = "1.2.0-linux"
+const version = "1.3.0-linux-gateway"
 const magic = "FCR1"
 
 type endpoint struct {
@@ -631,6 +631,7 @@ func execute() int {
 	check := flags.Bool("check-config", false, "检查配置，不监听设备")
 	probe := flags.Bool("probe", false, "验证接收端TLS与节点身份")
 	probeCameras := flags.Bool("probe-cameras", false, "只探测麒麟到摄像机SDK端口的TCP连接，不代表语音已验证")
+	probeCamera := flags.String("probe-camera", "", "动态网关：探测指定摄像机，如10.5.90.158:37777")
 	headless := flags.Bool("headless", false, "后台运行，日志只写文件")
 	showVersion := flags.Bool("version", false, "显示版本与架构")
 	target := flags.String("target", "", "本次运行使用的目标，如 development 或 production")
@@ -678,6 +679,14 @@ func execute() int {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
+	if *probeCamera != "" {
+		if err := probeCameraAddress(ctx, cfg, *probeCamera); err != nil {
+			fmt.Fprintln(os.Stderr, "CAMERA_TCP_FAILED", err)
+			return 1
+		}
+		fmt.Println("CAMERA_TCP_OK", *probeCamera, "仅表示TCP端口可达，SDK登录和声音需在网页验证")
+		return 0
+	}
 	if *probeCameras {
 		if err := probeCamerasTCP(ctx, cfg, log.New(os.Stdout, "", log.Ldate|log.Ltime)); err != nil {
 			fmt.Fprintln(os.Stderr, "CAMERA_TCP_FAILED", err)

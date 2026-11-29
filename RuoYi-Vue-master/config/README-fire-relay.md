@@ -58,7 +58,39 @@ sudo sh authorize-intercom.sh root
 
 大华Java接口和原生SDK已经通过Maven打进项目。服务器需Linux x86-64。Linux配套动态库目录在 `RuoYi-Vue-master/vendor/dahua-netsdk/native/linux64`，配套材料也包含同样的 `native/linux64`；原后端服务环境的 `LD_LIBRARY_PATH` 应包含其实际安装目录，用 `ldd libdhnetsdk.so` 检查系统依赖。不要另起SDK服务。
 
-继续使用原摄像机凭据配置，或在原后端环境中设置 `FIRE_DAHUA_USER`、`FIRE_DAHUA_PASSWORD`。网页对讲需要HTTPS或localhost，以及正确的 `FIRE_DAHUA_ORIGINS` 和WebSocket代理配置。
+摄像机账号、密码和网页来源按下一节随 JAR 发布。网页对讲需要HTTPS或localhost，以及正确的来源白名单和WebSocket代理配置。
+
+## 摄像机配置随原 JAR 一起发布
+
+摄像机配置文件为 `RuoYi-Vue-master/config/fire-dahua-local.properties`，以同目录的 `fire-dahua-example.properties` 为模板。真实文件被 Git 忽略；`ruoyi-admin/pom.xml` 已将这一个文件加入 Maven 资源，普通 `package` 和原有 IDE 打包操作都会将它复制到 JAR 的 `BOOT-INF/classes/fire-dahua-local.properties`，无需额外发布命令或 Maven profile。
+
+配置格式如下，实际密码填写在本地私有文件中：
+
+```properties
+fire.video.dahua.credentials.default.username=admin
+fire.video.dahua.credentials.default.password=填写摄像机密码
+fire.video.dahua.allowed-origins=http://localhost,http://localhost:5173,http://127.0.0.1:5173,https://dcjd.jnrhtx.top:18880
+```
+
+继续使用原来的流程：修改配置 → 原方式 Maven 打包 → 上传覆盖原 `ruoyi-admin.jar` → 在原宝塔 Java 项目中重启。只上传这一个新 JAR 即可带上新的摄像机配置，不需要运行额外脚本，也不需要单独同步服务器上的环境文件。所有摄像机共用账号时，网页连接配置统一选择 `default`；每台摄像机仍需绑定自己的真实专网 IP。
+
+后端通过 `spring.config.import` 自动读取 JAR 内的配置，IDE 运行也支持从工作区根目录、Maven 根目录和 `ruoyi-admin` 目录读取同一份源文件。其他开发启动目录可通过 `FIRE_DAHUA_CONFIG` 指定绝对路径；修改后重启本地后端生效。
+
+文件使用 `fire.video.dahua.*` 的实际属性名，覆盖 `application.yml` 内原来引用 `FIRE_DAHUA_USER`、`FIRE_DAHUA_PASSWORD`、`FIRE_DAHUA_ORIGINS` 的占位配置，因此服务器先前设置的这三个旧环境变量不会挡住新包里的配置更新。Linux SDK 路径仍由服务器的 `FIRE_DAHUA_EXTRACT_DIR` 和 `LD_LIBRARY_PATH` 提供，不要在共享文件中填入 Windows 或 Linux 专用路径。服务器若另外显式配置了同名 `fire.video.dahua.*` 属性或 `FIRE_DAHUA_CONFIG` 外置文件，则需核对外置覆盖关系。
+
+`properties` 中反斜杠需写成 `\\`；不能用引号包住整个密码。JAR 内包含摄像机凭据，作为私有后端部署包保存；前端不会获得此文件。Maven 只打包这一个私有摄像机文件，不会把同目录的短信凭据、数据库配置、用传证书和密钥一并装入 JAR。
+
+打包和配置更新不会自动创建摄像机专网通道；例如 `10.5.90.150` 和 `10.5.90.178` 必须分别具备对应的可达路径，不能把它们映射到同一台摄像机。
+
+### 2026-11-29：所有摄像机共用麒麟动态网关
+
+生产对讲通过一个固定的服务器本机端口 `33880` 连接现场麒麟。后端按数据库中保存的真实摄像机 IP 和 SDK 端口，临时为 SDK 建立本机端点，再由麒麟动态连接 VPN 中对应设备。对讲结束即释放端口和连接。不维护摄像机清单、不为每台设备分配反向 SSH 端口，也不再使用旧版 8 台配置上限。
+
+`ruoyi-admin/src/main/resources/fire-dahua-gateway-prod.properties` 只配置网关启用状态和固定端口，在现有 `prod` profile 生效，普通 Maven 打包自动包含。开发环境默认继续直连。发布仍是上传原 JAR 并在原 Java 项目中重启。
+
+现场只需首次升级一次，详见 `tools/fire-relay-linux/README-gateway.md`。以后在网页对讲绑定中填写新设备的真实 IP、SDK 端口、凭据即可，无需同步摄像机清单、重建 SSH 授权或重新发布后端。麒麟需能经 VPN 到达该地址，网段和 SDK 端口须符合统一的网关策略。
+
+当前服务器外部配置的旧逐台映射仅用于现场升级前兼容，网关上线后优先使用动态连接。默认同时对讲 4 路（`fire.video.dahua.max-sessions` 当前可配置 1–16 路），与摄像机绑定总数分开控制。麒麟默认最多 128 条活动 SDK TCP 连接，按实际带宽与设备能力验收。
 
 ## 项目运行后的检查
 

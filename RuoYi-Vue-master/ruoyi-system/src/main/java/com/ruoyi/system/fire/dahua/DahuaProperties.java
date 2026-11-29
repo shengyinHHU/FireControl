@@ -14,6 +14,14 @@ public class DahuaProperties {
  private List<String> allowedOrigins=new ArrayList<>(List.of("http://localhost","http://localhost:5173","http://127.0.0.1:5173"));
  private Map<String,Credential> credentials=new LinkedHashMap<>();
  private Map<String,Tunnel> tunnels=new LinkedHashMap<>();
+ private Gateway gateway=new Gateway();
+ public static class Gateway {
+  private boolean enabled=false;private int port=33880,connectTimeoutMillis=5000;
+  public boolean isEnabled(){return enabled;}public void setEnabled(boolean v){enabled=v;}
+  public int getPort(){return port;}public void setPort(int v){port=v;}
+  public int getConnectTimeoutMillis(){return connectTimeoutMillis;}public void setConnectTimeoutMillis(int v){connectTimeoutMillis=v;}
+ }
+ public Gateway getGateway(){return gateway;}public void setGateway(Gateway v){gateway=v;}
  /** Server configuration only. Browser bindings continue to use real private device addresses. */
  public static class Tunnel {
   private String deviceHost=""; private int devicePort=37777,localPort=33777;
@@ -23,7 +31,7 @@ public class DahuaProperties {
  }
  public Map<String,Tunnel> getTunnels(){return tunnels;}public void setTunnels(Map<String,Tunnel> v){tunnels=v;}
  @PostConstruct public void validateTunnels(){
-  if(tunnels==null||tunnels.size()>8)throw new IllegalStateException("对讲通道配置无效，最多8台摄像机");
+  if(tunnels==null||gateway==null||gateway.port<1024||gateway.port>65535||gateway.connectTimeoutMillis<1000||gateway.connectTimeoutMillis>30000)throw new IllegalStateException("对讲网关配置无效");
   Set<String> devices=new HashSet<>();Set<Integer> ports=new HashSet<>();
   for(var entry:tunnels.entrySet()){
    Tunnel t=entry.getValue();
