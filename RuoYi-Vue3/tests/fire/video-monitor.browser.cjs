@@ -17,7 +17,7 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','f
   }
  })
  await context.addCookies([{name:'Admin-Token',value:'fixture-only',url:base}])
- let treeFail=false,slowDirectory=false,longNames=false;let permissions=['*:*:*'];let fail=false,empty=false,previewCalls=0,flvSuccess=false,mediaRequests=0,closedStreams=0
+ let treeFail=false,slowDirectory=false,longNames=false,directoryOrdering=false;let permissions=['*:*:*'];let fail=false,empty=false,previewCalls=0,flvSuccess=false,mediaRequests=0,closedStreams=0
  const live=process.env.VIDEO_LIVE==='1'||process.env.VIDEO_FLV_RELAY==='1'
  const relay=process.env.VIDEO_FLV_RELAY==='1'
  const runtime=path.resolve('../tools/video/runtime')
@@ -33,7 +33,13 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','f
   }
   if(p==='/getInfo')body={code:200,user:{userId:1,userName:'admin',nickName:'管理员',avatar:''},roles:['admin'],permissions}
   else if(p==='/getRouters')body={code:200,data:[]}
-  else if(p==='/fire/video/regions')body=treeFail?{code:500,msg:'目录加载测试失败'}:{code:200,data:empty||u.searchParams.get('regionId')==='2'?[]:u.searchParams.get('regionId')==='1'?[{id:2,name:'子目录测试',hasChildren:0}]:[{id:1,name:'消控室监控',hasChildren:1}]}
+  else if(p==='/fire/video/regions'){
+   const region=u.searchParams.get('regionId')
+   const root=directoryOrdering?[{id:90,name:'厂区监控',hasChildren:0},{id:1,name:'消控室监控',hasChildren:1},{id:91,name:'办公区监控',hasChildren:0}]:[{id:1,name:'消控室监控',hasChildren:1}]
+   const nested=directoryOrdering?[{id:2,name:'子目录测试',hasChildren:1},{id:3,name:' 消控室监控 ',hasChildren:0},{id:4,name:'其他子目录',hasChildren:0}]:[{id:2,name:'子目录测试',hasChildren:0}]
+   const unprioritized=directoryOrdering&&region==='2'?[{id:20,name:'西侧监控',hasChildren:0},{id:21,name:'东侧监控',hasChildren:0}]:[]
+   body=treeFail?{code:500,msg:'目录加载测试失败'}:{code:200,data:empty?[]:!region?root:region==='1'?nested:unprioritized}
+  }
   else if(p==='/fire/video/devices' && u.searchParams.get('regionId')){if(slowDirectory&&u.searchParams.get('regionId')==='1')await new Promise(r=>setTimeout(r,500));body={code:200,data:{lastId:-1,list:[{deviceCode:'region-'+u.searchParams.get('regionId'),deviceName:(longNames?'大厂街道消防值班室东侧出入口与综合服务中心走廊超长摄像头名称测试':'目录摄像头')+u.searchParams.get('regionId')}]}}}
   else if(p==='/fire/video/devices')body=fail?{code:500,msg:'监控接口测试失败'}:{code:200,data:{lastId:empty||u.searchParams.get('lastId')==='22'?-1:22,list:empty?[]:u.searchParams.get('lastId')==='22'?[{deviceCode:'fixture-3',deviceName:'摄像头三'}]:[{deviceCode:'fixture-1',deviceName:'测试摄像头一'},{deviceCode:'fixture-2',deviceName:'测试摄像头二'}]}}
   else if(p.endsWith('/preview')){if(relay){const response=await fetch('http://127.0.0.1:5186/preview',{headers:{Authorization:'Bearer fixture-only'}});await route.fulfill({json:await response.json()});return}previewCalls++;const protocol=u.searchParams.get('protocol');assert.ok(['flv','rtsp'].includes(protocol));body=protocol==='rtsp'?{code:200,data:{url:'rtsp://example.invalid/fixture-only'}}:(flvSuccess||live)?{code:200,data:{url:'/fire/video/flv/fixture-'+previewCalls,protocol:'flv',requiresAuth:true}}:{code:500,msg:'测试播放授权失败'}}
@@ -156,11 +162,30 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','f
   assert.ok(await scroll.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'long names wrap instead of forcing horizontal scrolling')
   checks.push('compact selected folders keep dark theme; long camera names wrap in narrow panel with one internal scroller and reachable footer')
   await page.setViewportSize({width:1440,height:1000})
+  directoryOrdering=true
+  const folderNames=key=>compactTree.locator(`[data-key="${key}"] > .el-tree-node__children > .el-tree-node > .el-tree-node__content .monitor-tree-directory > span`).allTextContents()
+  const rootFolder=compactTree.locator('[data-key="all:directory:1"] > .el-tree-node__content')
+  await panel.getByRole('button',{name:'刷新设备',exact:true}).click()
+  await rootFolder.waitFor()
+  assert.deepEqual(await folderNames('all'),['消控室监控','厂区监控','办公区监控'])
+  assert.equal(await compactTree.locator(':scope > .el-tree-node > .el-tree-node__content .monitor-tree-directory > span').textContent(),'全部视频')
+  await rootFolder.click()
+  await compactTree.locator('[data-key="all:directory:1:directory:3"]').waitFor()
+  assert.deepEqual(await folderNames('all:directory:1'),[' 消控室监控 ','子目录测试','其他子目录'])
+  await compactTree.locator('[data-key="all:directory:1:directory:2"] > .el-tree-node__content').click()
+  await compactTree.getByText('西侧监控',{exact:true}).waitFor()
+  assert.deepEqual(await folderNames('all:directory:1:directory:2'),['西侧监控','东侧监控'])
+  await panel.getByRole('button',{name:'刷新设备',exact:true}).click()
+  await rootFolder.waitFor()
+  assert.deepEqual(await folderNames('all'),['消控室监控','厂区监控','办公区监控'])
+  await page.screenshot({path:'docs/verification/video-monitor-directory-priority.png',fullPage:true})
+  checks.push('dashboard prioritizes the control-room folder at each sibling level, tolerates surrounding whitespace, preserves other order and root, and reapplies after refresh')
   await panel.getByRole('tab',{name:'查岗管理',exact:true}).click()
   await panel.locator('.inspection-manager').waitFor()
   checks.push('dashboard shares real monitoring and its full-monitor link points to /fire/video')
  }
  permissions=['fire:video:list'];await page.goto(base+'/fire/inspections?tab=video',{waitUntil:'domcontentloaded'});await page.getByRole('region',{name:'真实视频监控'}).locator('.monitor-device').first().waitFor();assert.equal(new URL(page.url()).pathname,'/fire/video');assert.equal(new URL(page.url()).search,'');checks.push('legacy video link redirects to the dedicated page for users with only real video permission')
+ if(!live){const tree=page.getByRole('tree',{name:'视频监控目录树'});await tree.getByText('办公区监控',{exact:true}).waitFor();assert.deepEqual(await tree.locator(':scope > .el-tree-node > .el-tree-node__content .el-tree-node__label').allTextContents(),['厂区监控','消控室监控','办公区监控']);checks.push('the dedicated video page retains provider directory order')}
  permissions=[];await page.goto(base+'/fire/video',{waitUntil:'domcontentloaded'});await page.waitForURL('**/401');assert.equal(await page.getByRole('region',{name:'真实视频监控'}).count(),0);checks.push('video route denies access without real video permission even in demo build mode')
  assert.deepEqual(errors,[])
  fs.writeFileSync('docs/verification/video-monitor'+(process.env.VIDEO_G711==='1'?(relay?'-flv-g711':'-flv-g711-sample'):relay?'-flv-live':live?'-flv-sample':'')+'.json',JSON.stringify({fixtureHttp:true,providerFlvSample:live&&!relay,liveFlvRelay:relay,checks,errors},null,2))

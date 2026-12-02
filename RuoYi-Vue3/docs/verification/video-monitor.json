@@ -13,8 +13,10 @@
     "dashboard uses one lazy folder/camera tree, hides device codes and unknown status, retries cursor pages and preserves expanded children",
     "dashboard keyboard camera activation uses canonical player; refresh ignores stale folder response; error/retry and empty states remain truthful",
     "compact selected folders keep dark theme; long camera names wrap in narrow panel with one internal scroller and reachable footer",
+    "dashboard prioritizes the control-room folder at each sibling level, tolerates surrounding whitespace, preserves other order and root, and reapplies after refresh",
     "dashboard shares real monitoring and its full-monitor link points to /fire/video",
     "legacy video link redirects to the dedicated page for users with only real video permission",
+    "the dedicated video page retains provider directory order",
     "video route denies access without real video permission even in demo build mode"
   ],
   "errors": []

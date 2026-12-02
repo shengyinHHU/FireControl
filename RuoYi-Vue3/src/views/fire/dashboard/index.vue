@@ -114,7 +114,7 @@
               >警情记录 ›</router-link
             ></template
           >
-          <div class="fire-priority-note">🔥 设备待核验火警上报 <b>{{ activeFires.length }}</b> <span>请立即核查处置</span></div>
+          <div class="fire-priority-note">🔥 待核验火警上报 <b>{{ activeFires.length }}</b> <span>请立即核查处置</span></div>
           <p v-if="displayableAlarms.length > alarmDisplayLimit" class="tiny alarm-limit-note" role="status">仅展示范围内最新 {{ alarmDisplayLimit }} 条，更多请查看警情记录</p>
           <div v-show="!selectedAlarm" class="source-tabs">
             <button

@@ -150,7 +150,10 @@ async function loadTree(node, resolve, reject) {
     if (current !== treeVersion) { resolve([]); return }
     if (!Array.isArray(data)) throw Error('监控目录返回格式异常')
     if (compactTree.value) {
-      const folders = data.map(row => ({ id: `${node.key}:directory:${row.id}`, regionId: String(row.id), kind: 'directory', name: row.name, isLeaf: false }))
+      // Prioritize the control-room folder within each sibling group on the dashboard.
+      const directories = [...data].sort((a, b) =>
+        Number(String(b.name ?? '').trim() === '消控室监控') - Number(String(a.name ?? '').trim() === '消控室监控'))
+      const folders = directories.map(row => ({ id: `${node.key}:directory:${row.id}`, regionId: String(row.id), kind: 'directory', name: row.name, isLeaf: false }))
       const children = [...folders, ...compactPageNodes(page.data, node.key, regionId)]
       treeError.value = ''
       resolve(children.length ? children : [{ id: `${node.key}:empty`, kind: 'empty', name: '当前目录暂无摄像头', isLeaf: true }])
