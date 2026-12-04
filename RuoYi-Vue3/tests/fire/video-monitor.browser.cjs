@@ -3,7 +3,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const {spawn}=require('node:child_process')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const base='http://127.0.0.1:5177'
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','firemock','--host','127.0.0.1','--port','5177','--strictPort'],{windowsHide:true,stdio:'ignore'})
+const production=process.env.VIDEO_UI_MODE==='production',apiPrefix=production?'/prod-api':'/dev-api'
+// Production verification serves npm run build:prod output, including real routing.
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js',...(production?['preview']:['--mode','firemock']),'--host','127.0.0.1','--port','5177','--strictPort'],{windowsHide:true,stdio:'ignore'})
 ;(async()=>{let browser;const checks=[];try{
  for(let i=0;i<100;i++){try{if((await fetch(base)).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
  browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true})
@@ -22,8 +24,8 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','f
  const relay=process.env.VIDEO_FLV_RELAY==='1'
  const runtime=path.resolve('../tools/video/runtime')
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)});page.on('console',m=>{if(m.text().startsWith('Video playback diagnostic:'))console.log(m.text())});page.on('requestfailed',r=>{if(r.url().includes('ctyunxs.cn'))console.log('MEDIA NETWORK:',r.failure()?.errorText)});page.on('response',r=>{if(r.url().includes('ctyunxs.cn')&&r.status()>=400)console.log('MEDIA HTTP:',r.status(),new URL(r.url()).pathname)})
- await context.route('**/dev-api/**',async route=>{
-  const u=new URL(route.request().url()),p=u.pathname.replace('/dev-api','');let body={code:200,data:[]}
+ await context.route(`**${apiPrefix}/**`,async route=>{
+  const u=new URL(route.request().url()),p=u.pathname.replace(apiPrefix,'');let body={code:200,data:[]}
   if(p.startsWith('/fire/video/flv/')) {
    assert.equal(route.request().headers()['authorization'],'Bearer fixture-only')
    if(route.request().method()==='DELETE'){closedStreams++;if(relay){await fetch('http://127.0.0.1:5186'+p,{method:'DELETE',headers:{Authorization:'Bearer fixture-only'}})}await route.fulfill({json:{code:200}});return}
@@ -106,7 +108,9 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','f
  await page.setViewportSize({width:720,height:900});await page.keyboard.press('Tab')
  fs.mkdirSync('docs/verification',{recursive:true});await page.screenshot({path:'docs/verification/video-monitor-narrow.png',fullPage:true})
  assert.equal(await page.getByText('恢复示例数据',{exact:true}).count(),0)
- await page.getByRole('link',{name:'查岗管理',exact:true}).click();await page.getByRole('heading',{name:'查岗管理',exact:true}).waitFor()
+ if(production)await page.goto(base+'/fire/inspections',{waitUntil:'domcontentloaded'})
+ else await page.getByRole('link',{name:'查岗管理',exact:true}).click()
+ await page.getByRole('heading',{name:'查岗管理',exact:true}).waitFor()
  checks.push('keyboard/narrow viewport and separate inspection management route')
  if(!live){
   await page.setViewportSize({width:1440,height:1000})
@@ -185,10 +189,35 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','f
   checks.push('dashboard shares real monitoring and its full-monitor link points to /fire/video')
  }
  permissions=['fire:video:list'];await page.goto(base+'/fire/inspections?tab=video',{waitUntil:'domcontentloaded'});await page.getByRole('region',{name:'真实视频监控'}).locator('.monitor-device').first().waitFor();assert.equal(new URL(page.url()).pathname,'/fire/video');assert.equal(new URL(page.url()).search,'');checks.push('legacy video link redirects to the dedicated page for users with only real video permission')
- if(!live){const tree=page.getByRole('tree',{name:'视频监控目录树'});await tree.getByText('办公区监控',{exact:true}).waitFor();assert.deepEqual(await tree.locator(':scope > .el-tree-node > .el-tree-node__content .el-tree-node__label').allTextContents(),['厂区监控','消控室监控','办公区监控']);checks.push('the dedicated video page retains provider directory order')}
+ if(!live){
+  longNames=false
+  const tree=page.getByRole('tree',{name:'视频监控目录树'})
+  const rootNames=()=>tree.locator(':scope > .el-tree-node > .el-tree-node__content .el-tree-node__label').allTextContents()
+  const childNames=id=>tree.locator(`[data-key="${id}"] > .el-tree-node__children > .el-tree-node > .el-tree-node__content .el-tree-node__label`).allTextContents()
+  const refreshTree=page.getByRole('button',{name:'重试目录',exact:true})
+  await tree.getByText('办公区监控',{exact:true}).waitFor()
+  assert.deepEqual(await rootNames(),['消控室监控','厂区监控','办公区监控'])
+  await tree.locator('[data-key="1"] > .el-tree-node__content .el-tree-node__expand-icon').click()
+  await tree.locator('[data-key="3"]').waitFor()
+  assert.deepEqual(await childNames('1'),[' 消控室监控 ','子目录测试','其他子目录'])
+  await tree.locator('[data-key="2"] > .el-tree-node__content .el-tree-node__expand-icon').click()
+  await tree.getByText('西侧监控',{exact:true}).waitFor()
+  assert.deepEqual(await childNames('2'),['西侧监控','东侧监控'])
+  await tree.locator('[data-key="1"] > .el-tree-node__content .el-tree-node__label').click()
+  await page.getByText(/目录摄像头1$/,{exact:false}).first().waitFor()
+  treeFail=true;await page.reload({waitUntil:'domcontentloaded'})
+  await page.getByRole('region',{name:'真实视频监控'}).getByRole('alert').filter({hasText:'目录加载测试失败'}).waitFor()
+  treeFail=false;await refreshTree.click()
+  await tree.getByText('办公区监控',{exact:true}).waitFor()
+  assert.deepEqual(await rootNames(),['消控室监控','厂区监控','办公区监控'])
+  await page.screenshot({path:`docs/verification/video-monitor-directory-priority${production?'-production-full':'-full'}.png`,fullPage:true})
+  await page.setViewportSize({width:390,height:844})
+  assert.deepEqual(await rootNames(),['消控室监控','厂区监控','办公区监控'])
+  checks.push('full-monitor root and nested directories prioritize the control-room folder, keep other order and camera selection, and reapply after reload/error retry at desktop and narrow widths')
+ }
  permissions=[];await page.goto(base+'/fire/video',{waitUntil:'domcontentloaded'});await page.waitForURL('**/401');assert.equal(await page.getByRole('region',{name:'真实视频监控'}).count(),0);checks.push('video route denies access without real video permission even in demo build mode')
  assert.deepEqual(errors,[])
- fs.writeFileSync('docs/verification/video-monitor'+(process.env.VIDEO_G711==='1'?(relay?'-flv-g711':'-flv-g711-sample'):relay?'-flv-live':live?'-flv-sample':'')+'.json',JSON.stringify({fixtureHttp:true,providerFlvSample:live&&!relay,liveFlvRelay:relay,checks,errors},null,2))
+ fs.writeFileSync('docs/verification/video-monitor'+(production?'-production':'')+(process.env.VIDEO_G711==='1'?(relay?'-flv-g711':'-flv-g711-sample'):relay?'-flv-live':live?'-flv-sample':'')+'.json',JSON.stringify({fixtureHttp:true,productionBuild:production,providerFlvSample:live&&!relay,liveFlvRelay:relay,checks,errors},null,2))
  console.log(JSON.stringify(checks,null,2))
  }finally{await browser?.close();server.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1})

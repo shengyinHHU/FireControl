@@ -1,5 +1,9 @@
 # FireControl design and data context
 
+## Alarm sound status (2026-12-02)
+
+The homepage AlarmAnnunciator uses the current-state labels 报警声音已开启 / 报警声音已关闭 and existing Element Plus BellFilled / MuteNotification icons, with enabled cyan and existing muted text colors. Default armed state attempts sound for new incidents while idle history stays silent. Playback/mute/volume/failure state drives the control; load/play failures and unexpected active-playback interruption show closed with persistent retry guidance. No new visual tokens or changes to the existing stop-batch/incident-handling distinction. UX-CONTRACT.md and alarm-annunciator.browser.cjs own the state and verification details.
+
 ## Simulation alarm workflow (2026-11-25)
 
 Business source: user's requested 模拟报警 action beside 查询 on 消防警情记录, demonstrating the normal dashboard/position/sound/light/handling lifecycle. DeviceAccessView's eventOnly variant owns the action; AlarmSimulationDialog reuses Element Plus dialog/form/radio/select/input/checkbox and real scoped places. Only GCJ02 positions inside the existing dashboard scope are offered; backend revalidates place access and the confirmed boundary. POST requires alarms:list + alarms:simulate + places:list. The separate fire_alarm_simulation table holds immutable creator/department/place-coordinate/time snapshots and unique owner/request IDs, without forging gateway traffic or 119 source rows. Explicit 【模拟演示】 names and detail alert remain visible. Normal source filters/pagination/detail and map adapter consume the same unified database query; genuine device records now carry their linked place's GCJ02 position so the dashboard scope filter can evaluate them. Device statistics and 119 sync statistics remain measurements of genuine ingestion.

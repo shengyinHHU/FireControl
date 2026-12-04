@@ -13,6 +13,7 @@
     "Device report starts red edges; autoplay rejection stays visible and explicit enable plays the real looping WAV; polling does not replay",
     "Keyboard stop silences only this batch; a later 119 rescue incident triggers both channels",
     "Refresh failure retains the active alarm; mute preserves light; playback failure exposes retry and recovers",
+    "Default-on status and bell/mute icons reflect real mute, zero volume, rejected playback and unexpected interruption; retry restores actual audio",
     "Desktop pulse, steady reduced-motion border, narrow layout, fault/outside exclusion, manual alarm and resolved-batch teardown verified",
     "Idle enable previews only 1.5 seconds; navigating away releases active media"
   ],
