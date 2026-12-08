@@ -27,7 +27,7 @@ public class FireSmsStore {
                 result.status(), result.code(), result.message(), limit(result.taskId(),128), limit(result.acceptedPhones(),255), SecurityUtils.getUserId(), requestId);
     }
     public Map<String,Object> request(String requestId) {
-        var rows = db.queryForList("SELECT CAST(record_id AS CHAR) recordId,request_id requestId,recipient_type recipientType,mobiles,content,recipient_name recipientName,source_name sourceName,CASE WHEN task_status='pending' AND create_time<DATE_SUB(NOW(),INTERVAL 60 SECOND) THEN 'unknown' ELSE task_status END taskStatus,delivery_status deliveryStatus,platform_code platformCode,result_text resultText,platform_task_id platformTaskId,accepted_phones acceptedPhones,DATE_FORMAT(create_time,'%Y-%m-%d %H:%i:%s') createTime FROM fire_sms_record WHERE sender_user_id=? AND request_id=?", SecurityUtils.getUserId(), requestId);
+        var rows = db.queryForList("SELECT CAST(record_id AS CHAR) recordId,request_id requestId,recipient_type recipientType,mobiles,content,recipient_name recipientName,source_name sourceName,CASE WHEN task_status='pending' AND update_time<DATE_SUB(NOW(),INTERVAL 60 SECOND) THEN 'unknown' ELSE task_status END taskStatus,delivery_status deliveryStatus,platform_code platformCode,result_text resultText,platform_task_id platformTaskId,accepted_phones acceptedPhones,DATE_FORMAT(create_time,'%Y-%m-%d %H:%i:%s') createTime FROM fire_sms_record WHERE sender_user_id=? AND request_id=?", SecurityUtils.getUserId(), requestId);
         if (rows.isEmpty()) throw new ServiceException("没有找到本账号的提交记录",404);
         return new LinkedHashMap<>(rows.get(0));
     }

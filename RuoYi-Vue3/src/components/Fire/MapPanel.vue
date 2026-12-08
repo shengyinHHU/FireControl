@@ -496,7 +496,7 @@ async function load() {
     devices.value = []
     alarms.value = []
     try {
-      if (props.alarmRows === undefined && canFire('alarms')) alarms.value = (await fire.list('alarms', { pageSize: 1000 })).rows
+      if (props.alarmRows === undefined && canFire('alarms')) alarms.value = (await fire.list('alarms', { pageSize: 1000, workflowStatus: 'open' })).rows
     } catch(e) { error.value = e.message || '真实设备事件加载失败' }
     await databaseRequest
     return

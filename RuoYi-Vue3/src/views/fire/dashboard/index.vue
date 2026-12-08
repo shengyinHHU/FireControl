@@ -141,7 +141,7 @@
             <div class="selected-fire-head"><strong>{{ selectedAlarm.sourceCode === '119' ? '119警情' : '火警上报（待核验）' }}</strong><button @click="alarmId = ''">返回列表 ›</button></div>
             <h3>{{ selectedAlarm.placeName }}</h3><p>{{ selectedAlarm.name }}</p>
             <dl><dt>发生时间</dt><dd>{{ selectedAlarm.occurredAt }}</dd><dt>接入来源</dt><dd>{{ selectedAlarm.source }}</dd><dt>处置状态</dt><dd><StatusTag :value="selectedAlarm.status" /></dd></dl>
-            <div class="selected-fire-actions"><el-button type="danger" @click="alarmOpen = true">查看 / 处理</el-button><el-button v-if="selectedAlarm.placeId" @click="showPlace(selectedAlarm.placeId)">场所档案</el-button></div>
+            <div class="selected-fire-actions"><el-button type="danger" @click="alarmOpen = true">查看 / 处理</el-button><AlarmPlaceArchive :key="selectedAlarm.id" :alarm-id="selectedAlarm.id" :address="selectedAlarm.address" @changed="refresh" /></div>
           </div>
           <div v-show="!selectedAlarm" class="screen-scroll alarm-list">
             <button
@@ -266,6 +266,7 @@ import InspectionManager from '@/components/Fire/InspectionManager.vue'
 import StatusTag from '@/components/Fire/StatusTag.vue'
 import MapPanel from '@/components/Fire/MapPanel.vue'
 import PlaceDetail from '@/components/Fire/PlaceDetail.vue'
+import AlarmPlaceArchive from '@/components/Fire/AlarmPlaceArchive.vue'
 import VideoDialog from '@/components/Fire/VideoDialog.vue'
 import AlarmDetail from '@/components/Fire/AlarmDetail.vue'
 import AlarmAnnunciator from '@/components/Fire/AlarmAnnunciator.vue'
@@ -375,7 +376,7 @@ async function refreshAlarms() {
   alarmBusy = true
   refreshAlarmStats()
   try {
-    const response = await fire.list('alarms', { pageSize: 1000 })
+    const response = await fire.list('alarms', { pageSize: 1000, workflowStatus: 'open' })
     if (disposed) return
     alarms.value = response.rows.filter(isInDachang)
     const simulationId = typeof route.query.simulation === 'string' ? route.query.simulation : ''

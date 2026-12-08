@@ -13,6 +13,7 @@ import com.ruoyi.system.fire.Fire119Properties;
 public class FireAlarmQueryService {
  @org.springframework.beans.factory.annotation.Autowired(required=false)
  private com.ruoyi.system.fire.Fire119Synchronizer synchronizer;
+ @org.springframework.beans.factory.annotation.Autowired private FireWorkflowStore workflow;
  private final Fire119Mapper mapper;private final Fire119Properties config;
  private static final DateTimeFormatter TIME=DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
  public FireAlarmQueryService(Fire119Mapper m,Fire119Properties p){mapper=m;config=p;}
@@ -29,7 +30,7 @@ public class FireAlarmQueryService {
  }
  @DataScope(deptAlias="a",userAlias="a",userField="supervisor_user_id",permission="fire:alarms:list")
  public List<Map<String,Object>> alarms(FireAccessQuery q){
-  q.getParams().put("sourceSystem",config.getSourceSystem());q.getParams().put("dachangOnly",config.isDachangOnly());q.getParams().put("geofenceVersion",com.ruoyi.system.fire.Fire119Boundary.scopeVersion(config.getSourceCoordinateSystem()));List<Map<String,Object>> rows=mapper.alarms(q);rows.forEach(this::normalize);return rows;
+  q.getParams().put("sourceSystem",config.getSourceSystem());q.getParams().put("dachangOnly",config.isDachangOnly());q.getParams().put("geofenceVersion",com.ruoyi.system.fire.Fire119Boundary.scopeVersion(config.getSourceCoordinateSystem()));q.getParams().put("workflowPendingStates",workflow.pendingStates());List<Map<String,Object>> rows=mapper.alarms(q);rows.forEach(this::normalize);workflow.enrich(rows);return rows;
  }
  @DataScope(deptAlias="a",userAlias="a",userField="supervisor_user_id",permission="fire:alarms:list")
  public Map<String,Object> status(FireAccessQuery q){

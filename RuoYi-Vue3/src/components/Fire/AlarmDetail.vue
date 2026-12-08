@@ -14,7 +14,7 @@
       </el-alert>
       <template v-if="alarm?.sourceCode === '119'">
         <h2>{{ alarm.caseTypeName || '119警情' }}</h2>
-        <p v-if="!alarm.isSimulation" class="muted">119 原始案件状态保持同步，本地处理不会修改来源系统。</p>
+        <p v-if="!alarm.isSimulation" class="muted">119 原始案件状态保持同步，平台协同处置独立记录。</p>
         <el-descriptions :column="1" border>
           <el-descriptions-item label="警情编号">{{ alarm.code }}</el-descriptions-item>
           <el-descriptions-item label="来警时间">{{ alarm.occurredAt || '未提供' }}</el-descriptions-item>
@@ -44,7 +44,6 @@
           <el-descriptions-item label="状态">{{ alarm.status }}</el-descriptions-item>
         </el-descriptions>
         <h3>协议解析结果</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto">{{ alarm.details }}</pre>
-        <el-button :disabled="!alarm.placeId" @click="placeOpen = true">单位档案</el-button>
       </template>
       <template v-else-if="alarm"
         ><div class="alarm-heading">
@@ -60,8 +59,7 @@
           <div><label>发生时间</label>{{ alarm.occurredAt }}</div>
         </div>
         <div class="fire-toolbar">
-          <el-button @click="placeOpen = true">场所档案</el-button
-          ><el-button
+          <el-button
             v-if="canFire('cameras', 'preview')"
             :disabled="!device?.cameraId"
             @click="videoOpen = true"
@@ -102,15 +100,13 @@
           </div></template
         ></template
       >
+      <div v-if="alarm" class="fire-toolbar" style="margin-top:16px">
+        <AlarmPlaceArchive :key="alarm.id" :alarm-id="alarm.id" :address="alarm.address" @changed="load(); emit('changed')" />
+      </div>
       <section v-if="alarm?.simulationHandledAt" style="margin-top:24px">
         <h3>处理结果</h3><p>{{ alarm.simulationNote }}</p><p class="muted">{{ alarm.simulationOperator }} · {{ alarm.simulationHandledAt }}</p>
       </section>
-      <section v-else-if="alarm?.dataSource === 'database' && canFire('alarms')" style="margin-top:24px">
-        <h3>处理说明</h3>
-        <el-input v-model="note" type="textarea" :rows="4" maxlength="1000" show-word-limit
-          :disabled="saving" aria-label="处理说明" placeholder="请填写核查情况及处理结果（必填）" />
-        <el-button type="primary" :loading="saving" :disabled="!note.trim()" @click="handleLocal">确认处理</el-button>
-      </section>
+      <AlarmWorkflow v-else-if="alarm?.dataSource === 'database'" :key="alarm.id" :alarm-id="alarm.id" @changed="emit('changed')" />
     </div>
     <PlaceDetail v-model="placeOpen" :place-id="alarm?.placeId" /><VideoDialog
       v-model="videoOpen"
@@ -122,8 +118,7 @@
   /></el-dialog>
 </template>
 <script setup>
-import { handleAlarmLocally } from '@/api/fire/localAlarmHandling'
-import { handleAlarmSimulation } from '@/api/fire/alarmSimulation'
+import AlarmWorkflow from './AlarmWorkflow.vue'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { fire, transitionAlarm } from '@/api/fire'
 import { createLatestRequest } from '@/api/fire/rules'
@@ -133,6 +128,7 @@ import StatusTag from './StatusTag.vue'
 import PlaceDetail from './PlaceDetail.vue'
 import VideoDialog from './VideoDialog.vue'
 import ShareCode from './ShareCode.vue'
+import AlarmPlaceArchive from './AlarmPlaceArchive.vue'
 const props = defineProps({ modelValue: Boolean, alarmId: String }),
   emit = defineEmits(['update:modelValue', 'changed'])
 const open = computed({
@@ -142,6 +138,7 @@ const open = computed({
   alarm = ref(null),
   device = ref(null),
   note = ref(''),
+  responseCategory = ref(''),
   loading = ref(false),
   saving = ref(false),
   error = ref(''),
@@ -181,19 +178,6 @@ async function load() {
     },
   )
 }
-async function handleLocal() {
-  if (saving.value || !alarm.value || alarm.value.id !== props.alarmId) return
-  const target = alarm.value
-  saving.value = true
-  try {
-    const result = await attempt(async () => {
-      if (target.isSimulation) await handleAlarmSimulation(target.id, note.value)
-      else handleAlarmLocally(target, note.value)
-      return true
-    }, target.isSimulation ? '模拟警情已处理，大屏和地图将同步移除' : '处理完成，该警情已隐藏')
-    if (result) { if (props.alarmId === target.id) { note.value = ''; open.value = false }; emit('changed') }
-  } finally { saving.value = false }
-}
 async function transition() {
   if (
     saving.value ||
@@ -225,6 +209,7 @@ watch(
   () => {
     if (props.modelValue) {
       note.value = ''
+      responseCategory.value = ''
       load()
     } else {
       latest.cancel()

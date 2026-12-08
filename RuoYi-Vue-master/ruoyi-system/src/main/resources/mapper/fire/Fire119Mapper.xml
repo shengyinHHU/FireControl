@@ -47,6 +47,8 @@ VALUES (#{source_system},#{external_id},#{order_source},#{region_code},#{case_ty
  </insert>
  <update id="updateIncident">
 UPDATE fire_119_incident SET order_source=#{order_source},
+place_id=CASE WHEN place_match_method='auto' AND NOT(address &lt;=&gt; #{address}) THEN NULL ELSE place_id END,
+place_match_basis=CASE WHEN place_match_method='auto' AND NOT(address &lt;=&gt; #{address}) THEN '地址已变化，等待重新核验' ELSE place_match_basis END,
 region_code=#{region_code},
 case_type_code=#{case_type_code},
 case_type_name=#{case_type_name},
@@ -190,7 +192,11 @@ street_match_method=CASE WHEN street_match_method='manual' THEN street_match_met
  FROM fire_alarm_simulation s
  </sql>
  <select id="alarms" resultType="map">
- SELECT a.* FROM (<include refid="unified"/>) a WHERE 1=1 ${params.dataScope}
+ SELECT a.* FROM (<include refid="unified"/>) a LEFT JOIN fire_alarm_workflow w ON w.alarm_id=a.id WHERE 1=1 ${params.dataScope}
+ <if test="id == null or id == ''">
+ <choose><when test="workflowStatus == 'all'"></when><when test="workflowStatus == 'mine'">
+ <choose><when test="params.workflowPendingStates != null and params.workflowPendingStates.size() > 0">AND COALESCE(w.state,CASE WHEN a.simulationHandledAt IS NOT NULL THEN 'closed' ELSE 'intake' END) IN <foreach collection="params.workflowPendingStates" item="s" open="(" separator="," close=")">#{s}</foreach></when><otherwise>AND 1=0</otherwise></choose>
+ </when><otherwise>AND COALESCE(w.state,CASE WHEN a.simulationHandledAt IS NOT NULL THEN 'closed' ELSE 'intake' END) != 'closed'</otherwise></choose></if>
  <if test="id != null and id != ''">AND a.id=#{id}</if>
  <if test="keyword != null and keyword != ''">AND (a.name LIKE CONCAT('%',#{keyword},'%') OR a.placeName LIKE CONCAT('%',#{keyword},'%') OR a.gatewayName LIKE CONCAT('%',#{keyword},'%'))</if>
  <if test="kind != null and kind != ''">AND a.kind=#{kind}</if>

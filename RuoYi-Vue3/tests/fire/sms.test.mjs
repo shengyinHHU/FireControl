@@ -19,6 +19,7 @@ test('request IDs work in HTTP intranet contexts and remain valid UUIDs', () => 
   } finally { if (previous) Object.defineProperty(globalThis, 'crypto', previous); else delete globalThis.crypto }
 })
 test('submission statuses do not claim delivery', () => {
+  assert.equal(smsStatus('queued'), '等待自动提交')
   assert.equal(smsStatus('submitted'), '已提交平台')
   assert.equal(smsStatus('partial'), '部分号码已提交')
   assert.equal(smsStatus('unknown'), '提交结果待确认')

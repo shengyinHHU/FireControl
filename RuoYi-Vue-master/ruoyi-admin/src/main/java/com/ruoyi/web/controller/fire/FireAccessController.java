@@ -11,6 +11,9 @@ import com.ruoyi.system.service.FireAccessService;
 @RestController
 @RequestMapping("/fire")
 public class FireAccessController extends BaseController {
+ @org.springframework.beans.factory.annotation.Autowired private com.ruoyi.system.service.FireAlarmWorkflowService workflow;
+ @PreAuthorize("@ss.hasPermi('fire:alarms:list')") @GetMapping("/alarms/{id}/workflow") public AjaxResult workflow(@PathVariable String id){return success(workflow.get(id));}
+ @PreAuthorize("@ss.hasPermi('fire:alarms:list')") @PostMapping("/alarms/{id}/workflow") public AjaxResult act(@PathVariable String id,@RequestBody Map<String,Object> body){return success(workflow.act(id,body));}
  private final FireAccessService service;
  private final com.ruoyi.system.service.FireAlarmQueryService alarms;
  private void paged(){startPage();var page=com.github.pagehelper.PageHelper.getLocalPage();if(page!=null)page.setPageSize(Math.max(1,Math.min(page.getPageSize(),1000)));}

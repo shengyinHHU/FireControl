@@ -1,4 +1,3 @@
-import { visibleLocalAlarms } from './localAlarmHandling.js'
 import request from '@/utils/request'
 import auth from '@/plugins/auth'
 const urls = { gateways: '/fire/gateways/list', alarms: '/fire/alarms/list', protocolMessages: '/fire/protocol/messages' }
@@ -17,7 +16,7 @@ export async function incident119Status() {
 export async function listDeviceRecords(resource, query = {}, options = {}) {
   const res = await request({ url: urls[resource], params: query, silentError: !!options.silentError })
   const rows = res.rows.map(normalizeDeviceRow)
-  return { ...res, rows: resource === 'alarms' ? visibleLocalAlarms(rows) : rows }
+  return { ...res, rows }
 }
 export async function getDeviceRecord(resource, id) {
   const res = await request({ url: `/fire/${resource}/${encodeURIComponent(id)}` })

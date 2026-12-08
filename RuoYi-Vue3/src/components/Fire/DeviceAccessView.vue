@@ -25,14 +25,16 @@
           <el-option label="状态上报" value="status" /><el-option label="操作记录" value="operation" /><el-option label="模拟量" value="measurement" />
           <el-option label="版本" value="version" /><el-option label="配置" value="configuration" /><el-option label="设备时间" value="clock" />
         </el-select></el-form-item>
+        <el-form-item v-if="tab === 'alarms'" label="协同处置"><el-select v-model="workflowStatus" @change="search" style="width:150px"><el-option label="全部记录" value="all"/><el-option label="未闭环" value="open"/><el-option label="我的待办" value="mine"/></el-select></el-form-item>
         <el-form-item><el-button native-type="submit" type="primary" :loading="loading">查询</el-button><el-button v-if="eventOnly && canFire('alarms', 'simulate') && canFire('places')" type="warning" plain @click="simulationOpen = true">模拟报警</el-button></el-form-item>
       </el-form>
       <el-alert v-if="simulationId" title="模拟警情已生成，可在记录中查看和处理。" type="success" :closable="false" show-icon><router-link v-if="canFire('dashboard')" :to="{ path: '/fire/dashboard', query: { simulation: simulationId } }">进入大屏演示 ↗</router-link></el-alert>
       <div v-if="error" class="fire-error" role="alert">{{ error }}<el-button link @click="load">重试</el-button></div>
-      <el-table v-loading="loading" :data="tab === 'alarms' ? visibleLocalAlarms(rows) : rows" row-key="id" stripe empty-text="暂无符合条件的真实记录">
+      <el-table v-loading="loading" :data="rows" row-key="id" stripe empty-text="暂无符合条件的真实记录">
         <el-table-column v-for="column in columns" :key="column.key" :prop="column.key" :label="column.label" :min-width="column.width || 160" show-overflow-tooltip>
           <template #default="{ row }"><StatusTag v-if="column.key === 'status'" :value="row.status" /><span v-else>{{ row[column.key] ?? '—' }}</span></template>
         </el-table-column>
+        <el-table-column v-if="tab === 'alarms'" label="协同处置" width="160"><template #default="{row}">{{ row.simulationHandledAt ? '历史模拟已处理' : workflowStateLabel(row.workflowState) }}{{ !row.simulationHandledAt && row.myPending ? ' · 我的待办' : '' }}</template></el-table-column>
         <el-table-column v-if="tab === 'alarms'" label="时间核验" width="125"><template #default="{row}">{{ row.sourceCode === '119' ? '源来警时间' : row.clockWarning ? '设备时间待核验' : '—' }}</template></el-table-column>
         <el-table-column label="操作" width="90" fixed="right"><template #default="{row}"><el-button link type="primary" @click="show(row)">详情</el-button></template></el-table-column>
       </el-table>
@@ -47,7 +49,7 @@
   </div>
 </template>
 <script setup>
-import { visibleLocalAlarms } from '@/api/fire/localAlarmHandling'
+import { workflowStateLabel } from '@/api/fire/workflowLabels'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { listDeviceRecords } from '@/api/fire/deviceAccess'
@@ -59,6 +61,7 @@ import AlarmDetail from './AlarmDetail.vue'
 import AlarmSimulationDialog from './AlarmSimulationDialog.vue'
 const props = defineProps({ eventOnly: Boolean, embedded: Boolean, resource: String, gatewayId: [String,Number] })
 const route = useRoute(), router = useRouter()
+const workflowStatus = ref('all')
 const allowed = props.resource ? [props.resource] : props.eventOnly ? ['alarms'] : ['gateways', 'alarms', 'protocolMessages']
 const tab = ref(allowed.includes(route.query.tab) ? route.query.tab : allowed[0])
 const keyword = ref(String(route.query.keyword || '')), kind = ref(String(route.query.kind || ''))
@@ -81,7 +84,7 @@ const columns = computed(() => (props.eventOnly ? [['source','来源',140],['nam
 const refreshQueue = createTableRefresh(async (silent, isCurrent) => {
  if (!silent) loading.value = true
  try {
-  const res = await listDeviceRecords(tab.value, { pageNum: page.value, pageSize:20, gatewayId:props.gatewayId, keyword:keyword.value, kind:tab.value==='alarms'?kind.value:'', source:tab.value==='alarms'?source.value:'', caseType:caseType.value }, { silentError: silent })
+  const res = await listDeviceRecords(tab.value, { workflowStatus: workflowStatus.value, pageNum: page.value, pageSize:20, gatewayId:props.gatewayId, keyword:keyword.value, kind:tab.value==='alarms'?kind.value:'', source:tab.value==='alarms'?source.value:'', caseType:caseType.value }, { silentError: silent })
   if(!isCurrent()) return
   if(page.value>1 && (page.value-1)*20>=res.total){page.value=Math.max(1,Math.ceil(res.total/20));persist();load();return}
   rows.value=reconcileTableRows(rows.value,res.rows);total.value=res.total;error.value=''

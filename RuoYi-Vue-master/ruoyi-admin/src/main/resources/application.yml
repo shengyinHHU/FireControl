@@ -165,6 +165,9 @@ xss:
 
 # 消防设备 TCP 接入。运行后端时自动启动；首次运行前先执行 SQL/fire_device_access.sql。
 fire:
+  incident-place-match:
+    enabled: true
+    interval-ms: 60000
   relay:
     enabled: ${FIRE_RELAY_ENABLED:false}
     bind-address: ${FIRE_RELAY_BIND:127.0.0.1}
