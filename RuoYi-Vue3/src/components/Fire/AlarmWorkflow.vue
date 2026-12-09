@@ -6,6 +6,7 @@
     <el-alert v-if="submitError" :title="submitError" type="warning" :closable="false" />
     <el-button @click="load" :disabled="saving">刷新流程</el-button>
     <template v-if="workflow">
+      <p class="workflow-stage-guide">{{ stageGuide }}</p>
       <p>{{ workflow.myPending ? '我的待办' : '当前无我的待办' }}</p>
       <FireResponseGuide v-model="category" :disabled="saving || !workflow.allowedActions?.includes('submit')" />
       <el-timeline>
@@ -16,7 +17,7 @@
         </el-timeline-item>
       </el-timeline>
       <template v-if="workflow.allowedActions?.length">
-        <el-input v-model="note" type="textarea" :rows="4" maxlength="1000" show-word-limit placeholder="填写实际措施、报送情况或审核意见（必填）" :disabled="saving" />
+        <el-input v-model="note" type="textarea" :rows="4" maxlength="1000" show-word-limit :placeholder="stageGuide + '（必填）'" :disabled="saving" />
         <div style="margin-top:16px">
           <el-button v-for="action in workflow.allowedActions" :key="action" :type="action === 'reject' ? 'warning' : 'primary'" :disabled="saving || !!error || !note.trim() || (action === 'submit' && !category)" @click="submit(action)">{{ workflowActionLabel(action) }}</el-button>
         </div>
@@ -25,7 +26,7 @@
   </section>
 </template>
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import request from '@/utils/request'
 import { simulationRequestId } from '@/api/fire/alarmSimulation'
 import FireResponseGuide from './FireResponseGuide.vue'
@@ -36,6 +37,17 @@ const submitError = ref('')
 const workflow = ref(null), category = ref(''), note = ref(''), error = ref(''), saving = ref(false)
 let pendingRequest = null, draftVersion = null
 let timer, disposed = false, loading = false
+const stageGuide = computed(() => ({
+  intake: '核实起火地点、起火物、被困与伤亡情况、火势及报警人联系方式，记录信息真伪和研判依据。',
+  initial_response: '立即报告站队领导、新区应急响应中心及消防、公安等部门；同步到场配合专业救援，在职责范围内开展先期处置，不违规开展专业灭火。记录电话及信息报送站主要领导、分管领导、队室负责人的情况，并填写信息快报。',
+  duty_review: '值班领导审核火情信息和处置说明，填写审核意见。',
+  team_review: '站带队领导审阅先期处置及信息快报，填写审阅意见。',
+  chief_sign: '主要领导审签信息快报，填写审签意见。',
+  reporting: '记录报送街道办事处总值班室、新区应急响应中心的时间、方式、接收人及报送内容。本操作仅登记报送情况。',
+  tracking: '持续跟踪火情，记录处置进展；处置结束后填写结果并申请闭环。',
+  closure_review: '核查报送及处置记录，填写闭环审核意见。',
+  closed: '本次处置已闭环，可查看完整办理记录。'
+}[workflow.value?.state] || '请查看当前流程。'))
 const url = () => `/fire/alarms/${encodeURIComponent(props.alarmId)}/workflow`
 async function load() {
   if (loading || saving.value || disposed) return

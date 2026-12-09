@@ -4,11 +4,10 @@
     <header class="command-header">
       <div class="header-left">
         <span class="shield">消</span
-        ><span>南京江北新区 <small>DA CHANG STREET</small></span>
+        ><span>南京江北新区</span>
       </div>
       <div class="command-title">
         <h1>大厂街道智慧消防监管平台</h1>
-        <p>全域感知 · 智慧监管 · 协同处置</p>
       </div>
       <div class="header-right">
         <span>{{ clock }}</span>
@@ -103,7 +102,7 @@
           @grid="grid = $event"
         />
         <div v-if="isFireMock" class="map-street-label">
-          大厂街道 <small>消防安全网格化监管</small>
+          大厂街道 <small>演示模式</small>
         </div>
       </div>
       <PanelStack ref="rightStack" class="command-column right-column" :enabled="wideMap" storage-key="fire:dashboard:panels:v1:right" :panels="rightPanels" :initial-sizes="initialRightSizes">
@@ -114,8 +113,8 @@
               >警情记录 ›</router-link
             ></template
           >
-          <div class="fire-priority-note">🔥 待核验火警上报 <b>{{ activeFires.length }}</b> <span>请立即核查处置</span></div>
-          <p v-if="displayableAlarms.length > alarmDisplayLimit" class="tiny alarm-limit-note" role="status">仅展示范围内最新 {{ alarmDisplayLimit }} 条，更多请查看警情记录</p>
+          <div class="fire-priority-note">🔥 待核验火警 <b>{{ activeFires.length }}</b></div>
+          <p v-if="displayableAlarms.length > alarmDisplayLimit" class="tiny alarm-limit-note" role="status">最新 {{ alarmDisplayLimit }} 条 · <router-link to="/fire/alarms">全部记录 ›</router-link></p>
           <div v-show="!selectedAlarm" class="source-tabs">
             <button
               v-for="(s, i) in sources"
@@ -140,8 +139,8 @@
           <div v-if="selectedAlarm" class="selected-fire">
             <div class="selected-fire-head"><strong>{{ selectedAlarm.sourceCode === '119' ? '119警情' : '火警上报（待核验）' }}</strong><button @click="alarmId = ''">返回列表 ›</button></div>
             <h3>{{ selectedAlarm.placeName }}</h3><p>{{ selectedAlarm.name }}</p>
-            <dl><dt>发生时间</dt><dd>{{ selectedAlarm.occurredAt }}</dd><dt>接入来源</dt><dd>{{ selectedAlarm.source }}</dd><dt>处置状态</dt><dd><StatusTag :value="selectedAlarm.status" /></dd></dl>
-            <div class="selected-fire-actions"><el-button type="danger" @click="alarmOpen = true">查看 / 处理</el-button><AlarmPlaceArchive :key="selectedAlarm.id" :alarm-id="selectedAlarm.id" :address="selectedAlarm.address" @changed="refresh" /></div>
+            <dl><dt>发生时间</dt><dd>{{ selectedAlarm.occurredAt }}</dd><dt>来源状态</dt><dd><StatusTag :value="selectedAlarm.status" /></dd></dl>
+            <div class="selected-fire-actions"><el-button type="danger" @click="alarmOpen = true">查看处置</el-button><AlarmPlaceArchive :key="selectedAlarm.id" :alarm-id="selectedAlarm.id" :address="selectedAlarm.address" @changed="refresh" /></div>
           </div>
           <div v-show="!selectedAlarm" class="screen-scroll alarm-list">
             <button
@@ -183,7 +182,7 @@
                 </div>
               </div>
             </button>
-            <p v-if="!filteredAlarms.length" class="fire-empty">暂无符合范围的警情记录</p>
+            <p v-if="!filteredAlarms.length" class="fire-empty">暂无匹配警情</p>
           </div></Panel
         >
         </template>
@@ -219,18 +218,15 @@
               <p>{{ a.name }}</p>
               <small>设备：{{ a.deviceId }} · {{ a.source }}</small>
             </button>
-            <p v-if="!history.length" class="fire-empty">近24小时无匹配设备事件</p>
+            <p v-if="!history.length" class="fire-empty">近24小时暂无匹配记录</p>
           </div></Panel
         >
         </template>
       </PanelStack>
     </div>
     <footer class="command-footer">
-      <span>街道消防安全监管中心</span
-      ><span>网格联动 · 资源共享 · 闭环管理</span
-      ><span>{{
-        isFireMock ? '真实场所、查岗与监控 / 其余业务演示' : 'FIRE SAFETY OPERATIONS'
-      }}</span>
+      <span>街道消防安全监管中心</span>
+      <span v-if="isFireMock">场所、查岗与监控为真实数据；其余业务为演示</span>
     </footer>
     <PlaceDetail
       v-model="placeOpen"

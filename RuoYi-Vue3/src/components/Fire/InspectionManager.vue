@@ -14,7 +14,7 @@
    <p v-if="error" class="fire-error" role="alert">{{ error }} <el-button link @click="load">重试</el-button></p>
    <div v-if="compact" v-loading="loading" class="inspection-cards">
     <article v-for="row in rows" :key="row.postId" class="inspection-item"><button type="button" class="inspection-open" :disabled="!canVideo('preview')" @click="inspect(row)"><strong>{{ row.postName }}</strong><span>{{ row.placeName || '未关联机构' }}</span><small>最近查岗：{{ row.lastTime || '尚无记录' }}</small><span><StatusTag v-if="row.lastResult" :value="inspectionResult(row.lastResult)" /><small v-else>尚未查岗</small> · {{ row.cameraCount }} 台摄像头 · 开始查岗 ›</span></button><InspectionContact :name="row.contactName" :phone="row.contactPhone" :post-id="row.postId" :inactive="row.status !== '0'" /></article>
-    <p v-if="!loading&&!error&&!rows.length" class="fire-empty">暂无启用的查岗岗位，请在管理界面配置。</p>
+    <p v-if="!loading&&!error&&!rows.length" class="fire-empty">暂无查岗岗位</p>
    </div>
    <el-table v-else v-loading="loading" :data="rows" border empty-text="暂无真实查岗数据">
     <el-table-column prop="postName" label="岗位" min-width="180" /><el-table-column prop="placeName" label="所属机构" min-width="160" />

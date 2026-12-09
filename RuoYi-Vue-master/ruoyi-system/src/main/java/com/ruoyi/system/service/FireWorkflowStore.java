@@ -6,8 +6,8 @@ import com.ruoyi.common.utils.SecurityUtils;
 @Service public class FireWorkflowStore {
  public final JdbcTemplate db;
  public FireWorkflowStore(JdbcTemplate db){this.db=db;}
- public static String permission(String s){return switch(s){case "intake"->"intake";case "duty_review"->"dutyReview";case "team_review"->"teamReview";case "chief_sign"->"chiefSign";case "tracking"->"track";case "closure_review"->"close";default->"";};}
+ public static String permission(String s){return switch(s){case "intake","initial_response"->"intake";case "duty_review"->"dutyReview";case "team_review"->"teamReview";case "chief_sign"->"chiefSign";case "reporting","tracking"->"track";case "closure_review"->"close";default->"";};}
  public boolean pending(String s){return !permission(s).isEmpty()&&SecurityUtils.hasPermi("fire:workflow:"+permission(s));}
- public List<String> pendingStates(){return new ArrayList<>(java.util.stream.Stream.of("intake","duty_review","team_review","chief_sign","tracking","closure_review").filter(this::pending).toList());}
+ public List<String> pendingStates(){return new ArrayList<>(java.util.stream.Stream.of("intake","initial_response","reporting","duty_review","team_review","chief_sign","tracking","closure_review").filter(this::pending).toList());}
  public void enrich(List<Map<String,Object>> rows){if(rows.isEmpty())return;String placeholders=String.join(",",Collections.nCopies(rows.size(),"?"));Map<String,Map<String,Object>> states=new HashMap<>();for(var r:db.queryForList("SELECT alarm_id,state,version FROM fire_alarm_workflow WHERE alarm_id IN ("+placeholders+")",rows.stream().map(r->r.get("id").toString()).toArray()))states.put(r.get("alarm_id").toString(),r);for(var r:rows){var w=states.get(r.get("id").toString());String s=w==null?(r.get("simulationHandledAt")!=null?"closed":"intake"):w.get("state").toString();r.put("workflowState",s);r.put("workflowVersion",w==null?0:w.get("version"));r.put("myPending",pending(s));}}
 }

@@ -24,7 +24,7 @@ public class FireWorkflowIntegrationTest {
  denied(()->service.act(id,command("approve",0,"stale")));denied(()->service.act(id,command("approve",1,"first")));
  user(Set.of("fire:workflow:intake"));denied(()->service.act(id,command("approve",1,"unauthorized")));
  visible[0]=false;denied(()->service.get(id));denied(()->service.act(id,submit));visible[0]=true;
- user(Set.of("fire:workflow:dutyReview"));check("tracking".equals(service.act(id,command("approve",1,"approve")).get("state")),"ordinary route");
+ user(Set.of("fire:workflow:dutyReview"));check("reporting".equals(service.act(id,command("approve",1,"approve")).get("state")),"ordinary route");
  check(db.queryForObject("SELECT COUNT(*) FROM fire_alarm_workflow_history WHERE alarm_id=?",Integer.class,id)==2,"rejected writes changed history");return null;});
  check(db.queryForObject("SELECT COUNT(*) FROM fire_alarm_workflow WHERE alarm_id=?",Integer.class,id)==0,"rollback state cleanup");check(db.queryForObject("SELECT COUNT(*) FROM fire_alarm_workflow_history WHERE alarm_id=?",Integer.class,id)==0,"rollback history cleanup");System.out.println("PASS workflow JDBC transaction: idempotency, stale/conflicting request, stage permissions, scope gate, ordinary route, rollback cleanup");
  }finally{SecurityContextHolder.clearContext();}
