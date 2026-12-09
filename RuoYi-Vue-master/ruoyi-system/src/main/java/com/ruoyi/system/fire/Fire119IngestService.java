@@ -13,6 +13,8 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class Fire119IngestService {
+ @org.springframework.beans.factory.annotation.Autowired(required=false)
+ private com.ruoyi.system.fire.sms.FireAlarmSmsService alarmSms;
  private final Fire119Mapper mapper;private final ObjectMapper json;private final Fire119Properties config;private final Fire119Boundary boundary;
  private static final DateTimeFormatter LOCAL=DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss").withResolverStyle(java.time.format.ResolverStyle.STRICT);
  public Fire119IngestService(Fire119Mapper m,ObjectMapper j,Fire119Properties p,Fire119Boundary b){mapper=m;json=j;config=p;boundary=b;}
@@ -70,7 +72,9 @@ public class Fire119IngestService {
   row.put("change_type",outcome);
   if(previous!=null){Map<String,Object> old=json.readValue(String.valueOf(previous.get("rawJson")),Map.class);Set<String> keys=new TreeSet<>(raw.keySet());keys.addAll(old.keySet());row.put("changed_fields",encode(keys.stream().filter(k->!Objects.equals(canonical(old.get(k)),canonical(raw.get(k))) || old.containsKey(k)!=raw.containsKey(k)).toList()));}
   else row.put("changed_fields",null);
-  mapper.insertHistory(row);return outcome;
+  mapper.insertHistory(row);
+  if(alarmSms!=null) alarmSms.on119Incident(((Number)row.get("incident_id")).longValue());
+  return outcome;
  }
  /** Recompute derived metadata from original payload without changing alarm/source/discovery timestamps or history. */
  @Transactional(rollbackFor=Exception.class,timeout=15)

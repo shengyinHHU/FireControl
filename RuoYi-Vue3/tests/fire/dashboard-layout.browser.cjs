@@ -4,7 +4,7 @@ const { spawn } = require('node:child_process')
 const fs = require('node:fs'), assert = require('node:assert/strict')
 const base = 'http://127.0.0.1:5198', output = '../outputs/dashboard-layout'
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--mode', 'production', '--host', '127.0.0.1', '--port', '5198', '--strictPort'], { windowsHide: true, stdio: 'ignore' })
-const leftKey = 'fire:dashboard:panels:v1:left', rightKey = 'fire:dashboard:panels:v1:right'
+const leftKey = 'fire:dashboard:panels:v1:left', rightKey = 'fire:dashboard:panels:v2:right'
 const close = (a, b, message) => assert.ok(Math.abs(a - b) < 2, `${message}: ${a} != ${b}`)
 ;(async () => {
   let browser, activePage
@@ -16,6 +16,8 @@ const close = (a, b, message) => assert.ok(Math.abs(a - b) < 2, `${message}: ${a
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
     await context.addCookies([{ name: 'Admin-Token', value: 'fixture-only', url: base }])
     await context.addInitScript(() => {
+      // Older six-card proportions must not hide the new, shorter gateway default.
+      localStorage.setItem('fire:dashboard:panels:v1:right', JSON.stringify({ version: 1, shares: [.5, .5] }))
       const realFetch = window.fetch.bind(window)
       window.fetch = (url, options) => {
         if (!String(url).endsWith('/fire/alarms/stream')) return realFetch(url, options)
@@ -73,6 +75,17 @@ const close = (a, b, message) => assert.ok(Math.abs(a - b) < 2, `${message}: ${a
     await bounded()
     assert.equal(await handles.count(), 3)
     const initial = await sizes()
+    close(initial.alarms, (initial.alarms + initial.gateways) * 1.35 / 2.35 + 56, 'default alarm boundary moves down 56px despite old saved layout')
+    const gatewayCards = page.locator('.gateway-stats > a')
+    assert.deepEqual(await gatewayCards.locator('span').allTextContents(), ['装置总量', '火警（24h）', '在线装置'])
+    assert.deepEqual(await gatewayCards.locator('strong').allTextContents(), ['37', '12', '20'])
+    assert.deepEqual(await gatewayCards.evaluateAll(cards => cards.map(card => card.getAttribute('href'))), ['/fire/gateways', '/fire/alarms?kind=fire', '/fire/gateways'])
+    const assertOneRow = async () => {
+      const tops = await gatewayCards.evaluateAll(cards => cards.map(card => card.getBoundingClientRect().top))
+      tops.forEach(top => close(top, tops[0], 'three gateway cards share one row'))
+    }
+    await assertOneRow()
+    checks.push('only total/fire (24h)/online cards retain real counters and destinations; default alarm boundary is 56px lower and ignores the old right-column preference')
     const inspectionCards = await page.locator('.inspection-cards').evaluate(el => ({ height: el.clientHeight, scrollHeight: el.scrollHeight, bottom: el.getBoundingClientRect().bottom, ownerBottom: el.closest('.panel-body').getBoundingClientRect().bottom }))
     assert.ok(inspectionCards.height > 0 && inspectionCards.scrollHeight > inspectionCards.height && inspectionCards.bottom <= inspectionCards.ownerBottom + 1, 'inspection tab scrolls within the allocated panel')
     await page.getByRole('tab', { name: '视频监控', exact: true }).click()
@@ -114,7 +127,7 @@ const close = (a, b, message) => assert.ok(Math.abs(a - b) < 2, `${message}: ${a
     await page.keyboard.press('Home'); keyboard = await sizes(); close(keyboard.places, 150, 'minimum places height')
     await page.keyboard.press('End'); keyboard = await sizes(); close(keyboard.monitor, 240, 'minimum monitor height')
     await rightHandle.focus(); await page.keyboard.press('Home'); close((await sizes()).alarms, 240, 'minimum alarms height')
-    await page.keyboard.press('End'); close((await sizes()).gateways, 220, 'minimum gateways height')
+    await page.keyboard.press('End'); close((await sizes()).gateways, 180, 'minimum gateways height')
     await bounded()
     checks.push('arrow/Shift/Home/End work and minimum heights prevent panels from disappearing')
     await page.getByRole('button', { name: '还原布局', exact: true }).click()
@@ -128,6 +141,9 @@ const close = (a, b, message) => assert.ok(Math.abs(a - b) < 2, `${message}: ${a
     const persisted = await page.evaluate(key => localStorage.getItem(key), leftKey)
     for (const viewport of [{ width: 1920, height: 1080 }, { width: 1440, height: 720 }]) {
       await page.setViewportSize(viewport); await page.waitForTimeout(200); await bounded()
+      await assertOneRow()
+      const current = await sizes(), room = current.alarms + current.gateways
+      close(current.alarms, Math.min(viewport.height <= 800 ? 438 : room * 1.35 / 2.35 + 56, room - 180), 'new default fits viewport and gateway minimum')
       assert.equal(await page.evaluate(key => localStorage.getItem(key), leftKey), persisted, 'viewport changes do not overwrite stored preference')
       await page.screenshot({ path: `${output}/${viewport.width}x${viewport.height}.png` })
     }
@@ -141,7 +157,7 @@ const close = (a, b, message) => assert.ok(Math.abs(a - b) < 2, `${message}: ${a
     assert.equal(await page.getByRole('button', { name: '还原布局', exact: true }).count(), 0)
     assert.equal(await page.evaluate(key => localStorage.getItem(key), leftKey), persisted)
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), 'narrow screen uses natural page scroll')
-    await page.locator('.gateways-panel').scrollIntoViewIfNeeded(); await page.screenshot({ path: output + '/narrow.png', fullPage: true })
+    await page.locator('.gateways-panel').scrollIntoViewIfNeeded(); await assertOneRow(); await page.screenshot({ path: output + '/narrow.png', fullPage: true })
     await page.setViewportSize({ width: 1440, height: 1000 }); await page.waitForTimeout(150); await bounded()
     await page.evaluate(key => localStorage.setItem(key, '{bad data'), leftKey)
     await page.reload({ waitUntil: 'domcontentloaded' }); await handles.nth(2).waitFor(); await page.waitForTimeout(150)

@@ -37,6 +37,23 @@ try:
     audit=(ROOT/'SQL/fire_sms.sql').read_text('utf-8').split('INSERT INTO sys_menu')[0]
     sql(audit)
     schema=(ROOT/'SQL/fire_alarm_sms.sql').read_text('utf-8');sql(schema);sql(schema)
+    framework=(ROOT/'SQL/ry_20260417.sql').read_text('utf-8')
+    sql('USE dachang;'+re.search(r'create table sys_menu\s*\([\s\S]*?;',framework,re.I).group(0))
+    settings=(ROOT/'SQL/fire_alarm_sms_settings.sql').read_text('utf-8');sql(settings);sql(settings)
+    # Simulate a deployed two-number configuration edited by an operator before upgrading.
+    sql("USE dachang;UPDATE fire_alarm_sms_settings SET mobile1='13900000001',mobile2='13900000002',revision=7;")
+    recipients=(ROOT/'SQL/fire_alarm_sms_recipients.sql').read_text('utf-8');sql(recipients);sql(recipients)
+    assert json.loads(sql('USE dachang;SELECT recipients FROM fire_alarm_sms_settings;')) == ['13900000001','13900000002']
+    assert sql('USE dachang;SELECT revision FROM fire_alarm_sms_settings;').strip() == '7'
+    # Both old and new scripts may be rerun without restoring a deliberately emptied recipient list.
+    sql("USE dachang;UPDATE fire_alarm_sms_settings SET recipients=JSON_ARRAY();")
+    sql(settings);sql(recipients)
+    assert json.loads(sql('USE dachang;SELECT recipients FROM fire_alarm_sms_settings;')) == []
+    sql("USE dachang;UPDATE fire_alarm_sms_settings SET recipients=JSON_ARRAY('13800000001','13800000002','13800000003');")
+    sql(settings);sql(recipients)
+    assert json.loads(sql('USE dachang;SELECT recipients FROM fire_alarm_sms_settings;')) == ['13800000001','13800000002','13800000003']
+    # Reset only this disposable fixture for the full source/dispatch integration sequence.
+    sql("USE dachang;UPDATE fire_alarm_sms_settings SET mobile1='14751961702',mobile2='18118819985',recipients=JSON_ARRAY('14751961702','18118819985'),revision=1;")
     build = run([os.environ.get('MAVEN_CMD', r'D:\Downloads\apache-maven-3.9.16\bin\mvn.cmd'), '-o', '-X', '-pl', 'ruoyi-admin', '-am', '-DskipTests', 'compile'], cwd=ROOT/'RuoYi-Vue-master', timeout=120)
     paths = re.findall(r'compilePath = \[([^\r\n]+)\]', build)
     if not paths: raise RuntimeError('No compiler dependency path')
@@ -46,7 +63,7 @@ try:
     result = run(['java', '-Dlogback.configurationFile='+str(work/"logback.xml"), '-Dfile.encoding=UTF-8', '-cp', str(classes)+os.pathsep+cp, 'AlarmSmsIntegrationCheck', port, ROOT], timeout=90)
     print(result)
     output = ROOT/'docs/verification/alarm-sms-integration.json'; output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(dict(isolatedMySQL=True, stubSmsClient=True, schemaRepeatSafe=True, businessDatabaseAccessed=False, liveSmsSent=False, result=result.strip()), ensure_ascii=False, indent=2), 'utf-8')
+    output.write_text(json.dumps(dict(isolatedMySQL=True, stubSmsClient=True, schemaRepeatSafe=True, legacyUpgradePreservesEdits=True, rerunPreservesEmptyAndLongLists=True, businessDatabaseAccessed=False, liveSmsSent=False, result=result.strip()), ensure_ascii=False, indent=2), 'utf-8')
 finally:
     try: run([BIN/'mysqladmin.exe', '--no-defaults', '--protocol=TCP', '--host=127.0.0.1', '--port='+str(port), '--user=root', 'shutdown'], timeout=10)
     finally:

@@ -108,8 +108,8 @@ street_match_method=CASE WHEN street_match_method='manual' THEN street_match_met
  last_new_incident_at=COALESCE(VALUES(last_new_incident_at),last_new_incident_at),update_time=#{now}
  </insert>
  <insert id="insertLog">
- INSERT INTO fire_119_sync_log(sync_batch_id,source_system,query_region_code,operation,page_num,page_size,started_at,finished_at,duration_ms,http_status,business_code,result_status,reported_total,reported_pages,fetched_count,inserted_count,changed_count,unchanged_count,failed_count,error_detail)
- VALUES(#{batch},#{source},#{region},#{operation},#{page},#{pageSize},#{started},#{finished},#{duration},#{http},#{code},#{result},#{total},#{pages},#{fetched},#{inserted},#{changed},#{unchanged},#{failed},#{error})
+ INSERT INTO fire_119_sync_log(sync_batch_id,source_system,query_region_code,operation,page_num,page_size,started_at,finished_at,duration_ms,http_status,business_code,business_message,result_status,reported_total,reported_pages,fetched_count,inserted_count,changed_count,unchanged_count,failed_count,error_detail)
+ VALUES(#{batch},#{source},#{region},#{operation},#{page},#{pageSize},#{started},#{finished},#{duration},#{http},#{code},#{business_message},#{result},#{total},#{pages},#{fetched},#{inserted},#{changed},#{unchanged},#{failed},#{error})
  </insert>
  <select id="syncState" resultType="map">
  SELECT last_attempt_at AS lastAttemptAt,last_completed_at AS lastCompletedAt,last_result AS lastResult,consecutive_failures AS consecutiveFailures,

@@ -105,7 +105,7 @@
           大厂街道 <small>演示模式</small>
         </div>
       </div>
-      <PanelStack ref="rightStack" class="command-column right-column" :enabled="wideMap" storage-key="fire:dashboard:panels:v1:right" :panels="rightPanels" :initial-sizes="initialRightSizes">
+      <PanelStack ref="rightStack" class="command-column right-column" :enabled="wideMap" storage-key="fire:dashboard:panels:v2:right" :panels="rightPanels" :initial-sizes="initialRightSizes">
         <template #alarms>
         <Panel title="消防警情" class="alarm-panel"
           ><template #action
@@ -274,9 +274,12 @@ const inspectionTab = ref('inspections')
 const wideMap = ref(window.innerWidth > 1100)
 const leftStack = ref(), rightStack = ref()
 const leftPanels = [{id:'overview',label:'数据概览',minSize:106},{id:'places',label:'重点场所',minSize:150},{id:'monitor',label:'视频监控/查岗管理',minSize:240}]
-const rightPanels = [{id:'alarms',label:'消防警情',minSize:240},{id:'gateways',label:'传输装置',minSize:220}]
+const rightPanels = [{id:'alarms',label:'消防警情',minSize:240},{id:'gateways',label:'传输装置',minSize:180}]
 const initialLeftSizes = available => [106, Math.max(0, available - 106 - available * .38), available * .38]
-const initialRightSizes = available => window.innerHeight <= 800 ? [382, Math.max(0, available - 382)] : [1.35, 1]
+const initialRightSizes = available => {
+  const alarmHeight = (window.innerHeight <= 800 ? 382 : available * 1.35 / 2.35) + 56
+  return [alarmHeight, Math.max(0, available - alarmHeight)]
+}
 function resetPanelLayout(){leftStack.value?.reset();rightStack.value?.reset()}
 const resizeMap = () => { wideMap.value = window.innerWidth > 1100 }
 const screen = ref(),
@@ -341,11 +344,8 @@ const history = computed(() =>
 )
 const gatewayStats = computed(() => [
   { name: '装置总量', value: stats.value.gateways ?? '—', color: '#4ed9ee', to: '/fire/gateways' },
-  { name: '在线装置', value: stats.value.gatewayOnline ?? '—', color: '#45d6aa', to: '/fire/gateways' },
-  { name: '待关联IP', value: stats.value.gatewayPending ?? '—', color: '#edbd5f', to: '/fire/gateways' },
-  { name: '事件（24h）', value: liveEventStats.value.eventTotal ?? stats.value.eventTotal ?? '—', color: '#edbd5f', to: '/fire/alarms' },
   { name: '火警（24h）', value: liveEventStats.value.fireEvents ?? stats.value.fireEvents ?? '—', color: '#ed7e93', to: '/fire/alarms?kind=fire' },
-  { name: '故障（24h）', value: liveEventStats.value.faultEvents ?? stats.value.faultEvents ?? '—', color: '#edbd5f', to: '/fire/alarms?kind=fault' },
+  { name: '在线装置', value: stats.value.gatewayOnline ?? '—', color: '#45d6aa', to: '/fire/gateways' },
 ])
 
 
@@ -1208,7 +1208,7 @@ onBeforeUnmount(() => {
   .alarm-footer small { font-size:11px; }
   .fire-priority-note { padding:4px 8px; }
   .command-column :deep(.panel-body) { padding:8px; }
-  .gateway-stats { grid-template-columns:repeat(6,1fr); gap:2px; }
+  .gateway-stats { gap:2px; }
   .gateway-stats strong { font-size:20px; }
   .gateway-stats span { font-size:10px; white-space:nowrap; }
 }
@@ -1257,7 +1257,7 @@ onBeforeUnmount(() => {
   .command-column :deep(.panel-stack-pane[data-panel="places"]) { flex:1 0 300px; }
   .command-column :deep(.panel-stack-pane[data-panel="monitor"]) { flex:0 0 380px; }
   .command-column :deep(.panel-stack-pane[data-panel="alarms"]) { flex:1.35 0 430px; }
-  .command-column :deep(.panel-stack-pane[data-panel="gateways"]) { flex:1 0 320px; }
+  .command-column :deep(.panel-stack-pane[data-panel="gateways"]) { flex:1 0 264px; }
 }
 @media(max-width:650px) {
   .command-column :deep(.panel-stack-pane[data-panel="overview"]) { flex-basis:130px; }

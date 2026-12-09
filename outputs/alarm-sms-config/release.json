@@ -1,0 +1,12 @@
+{
+  "frontend": "firecontrol-frontend-alarm-sms-recipients-20261210.zip",
+  "frontendSha256": "88178bf8b198b92d56fd83b71fa42fe11296b6b9bb90b643726a9e2de0124cf3",
+  "backend": "D:\\javaprogram\\FireControl\\RuoYi-Vue-master\\ruoyi-admin\\target\\ruoyi-admin.jar",
+  "backendSha256": "567cc01217f03dc8dcf94d07bba356213fe6b95201fe55d5fc75b2d314e12a96",
+  "frontendTestsPassed": 94,
+  "frontendBuild": "passed",
+  "backendPackage": "passed",
+  "migration": "SQL/fire_alarm_sms_recipients.sql",
+  "liveSmsSent": false,
+  "productionDeployed": false
+}

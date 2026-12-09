@@ -91,7 +91,7 @@ public class Fire119Synchronizer implements SmartLifecycle {
      if(page>=pages||(!full&&page>=limit)){ended=true;break;}
     }catch(Exception e){
      if(stopping||e instanceof InterruptedException)throw e;
-     pageLog.put("result","failed");pageLog.put("error",safeError(e));
+     pageLog.put("result","failed");pageLog.put("error",safeError(e));pageLog.put("business_message",safeDetail(e));
      try{finishLog(pageLog);}catch(Exception logFailure){e.addSuppressed(logFailure);}throw e;
     }
    }
@@ -119,6 +119,10 @@ public class Fire119Synchronizer implements SmartLifecycle {
   out.put("type",pool.getClass().getSimpleName());
   for(String method:List.of("getActiveCount","getPoolingCount","getMaxActive","getWaitThreadCount","getConnectErrorCount"))try{out.put(method.substring(3),pool.getClass().getMethod(method).invoke(pool));}catch(Exception ignored){}
   return out;
+ }
+ private static String safeDetail(Exception e){
+  String s=Objects.toString(e.getMessage(),"").replaceAll("[\\p{Cntrl}]"," ").trim();
+  return s.isEmpty()?null:s.length()>500?s.substring(0,500):s;
  }
  private static String safeError(Exception e){
   Throwable root=e;Set<Throwable> seen=Collections.newSetFromMap(new IdentityHashMap<>());while(root.getCause()!=null&&seen.add(root))root=root.getCause();

@@ -13,6 +13,8 @@ public class FireIngestService {
  public record Receipt(String source,Long receiveId,Long sendId,byte[] reply) {}
  @org.springframework.beans.factory.annotation.Autowired(required=false)
  private FireAlarmUpdates updates;
+ @org.springframework.beans.factory.annotation.Autowired(required=false)
+ private com.ruoyi.system.fire.sms.FireAlarmSmsService alarmSms;
  private final FireAccessMapper mapper;private final ObjectMapper json;
  public FireIngestService(FireAccessMapper m,ObjectMapper j){mapper=m;json=j;}
  private static Long number(Object n){return n==null?null:((Number)n).longValue();}
@@ -72,6 +74,8 @@ public class FireIngestService {
    LocalDateTime device=eventTime==null?null:LocalDateTime.parse(eventTime.replace(' ','T'));
    boolean warning=device==null || Math.abs(Duration.between(device,LocalDateTime.now(ZoneId.of("Asia/Shanghai"))).getSeconds())>86400;
    event.put("clockWarning",warning?1:0);mapper.insertEvent(event);
+   if(alarmSms!=null && Set.of("fire","manual_alarm").contains(Objects.toString(o.get("kind"),"")))
+    alarmSms.onDeviceEvent((String)event.get("eventId"));
    if(Integer.valueOf(21).equals(o.get("type"))) {
     event.put("bits",o.get("statusBits"));mapper.updateGatewayState(event);
    }

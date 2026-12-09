@@ -3,6 +3,7 @@
   "productionMode": true,
   "fixtureHTTP": true,
   "checks": [
+    "only total/fire (24h)/online cards retain real counters and destinations; default alarm boundary is 56px lower and ignores the old right-column preference",
     "left drag expands video list by 120px while retaining toolbar/footer and reducing only places",
     "all three boundaries independently adjust their adjacent pair",
     "reload restores both columns; Escape cancels a drag without storing it",

@@ -38,19 +38,29 @@ public class Fire119Client {
   Map<String,Object> reqMap=new HashMap<>();reqMap.put("orderSource",config.getOrderSource());reqMap.put("secretKey",encryptSection(json.writeValueAsString(secretKeyMap),config.getPublicKey()));
   long requestedAt=System.currentTimeMillis();
   var response=send(HttpRequest.newBuilder(uri("generateToken")).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(reqMap),StandardCharsets.UTF_8)));
-  if(!"200".equals(String.valueOf(response.get("code"))) || !(response.get("data") instanceof String value) || value.isBlank())throw new IllegalStateException("119认证失败，业务码="+safeCode(response.get("code")));
+  if(!"200".equals(String.valueOf(response.get("code"))) || !(response.get("data") instanceof String value) || value.isBlank())throw new IllegalStateException("119认证失败，业务码="+safeCode(response.get("code"))+"；上游信息="+safeMessage(response.get("msg")));
   cachedToken=(String)response.get("data");refreshAt=requestedAt+Math.max(1,config.getTokenLifetimeSeconds()-60)*1000L;return cachedToken;
  }
  private synchronized void invalidate(String used){if(Objects.equals(cachedToken,used)){cachedToken=null;refreshAt=0;}}
  private URI uri(String path){return URI.create(config.getBaseUrl().replaceAll("/+$","")+"/"+path);}
  private static String safeCode(Object code){String s=String.valueOf(code);return s.matches("[A-Za-z0-9_-]{1,32}")?s:"unknown";}
+ private static String safeMessage(Object message){
+  String s=Objects.toString(message,"").replaceAll("[\\p{Cntrl}]"," ").trim();
+  return s.isEmpty()?"无":s.length()>200?s.substring(0,200)+"…":s;
+ }
+ /** Upstream 5xx/超时/网络异常，可原地短暂重试，不推进失败退避。 */
+ private static final class UpstreamUnavailable extends RuntimeException{UpstreamUnavailable(String message){super(message);}}
+ private static final Set<String> RETRYABLE_CODES=Set.of("500","502","503","504");
  @SuppressWarnings("unchecked")
  private Map<String,Object> send(HttpRequest.Builder request) throws Exception {
   var future=http.sendAsync(request.timeout(Duration.ofSeconds(config.getRequestTimeoutSeconds())).header("Accept","application/json").build(),info->new LimitedBody());
   HttpResponse<byte[]> response;
   try {response=future.get(config.getRequestTimeoutSeconds(),java.util.concurrent.TimeUnit.SECONDS);}
-  catch(Exception e){future.cancel(true);throw e;}
+  catch(InterruptedException e){future.cancel(true);Thread.currentThread().interrupt();throw e;}
+  catch(java.util.concurrent.TimeoutException e){future.cancel(true);throw new UpstreamUnavailable("119请求超时");}
+  catch(java.util.concurrent.ExecutionException e){future.cancel(true);if(e.getCause() instanceof java.io.IOException)throw new UpstreamUnavailable("119网络异常："+e.getCause().getClass().getSimpleName());throw e;}
   if(response.statusCode()==401 || response.statusCode()==403)throw new AuthenticationExpired();
+  if(response.statusCode()>=500)throw new UpstreamUnavailable("119 HTTP状态="+response.statusCode());
   if(response.statusCode()!=200)throw new IllegalStateException("119 HTTP状态="+response.statusCode());
   try {return json.readValue(response.body(),Map.class);}catch(Exception e){throw new IllegalStateException("119响应不是有效JSON（请检查地址和网关）");}
 
@@ -58,19 +68,29 @@ public class Fire119Client {
  @SuppressWarnings("unchecked")
  public Map<String,Object> page(int page) throws Exception {return page(config.getRegionCodes().get(0),page);}
  public Map<String,Object> page(String regionCode,int page) throws Exception {
-  for(int attempt=0;attempt<2;attempt++){
-   String used=token();Map<String,Object> response;
+  String used=null;int authRefreshes=0,transientRetries=0;
+  while(true){
    try {
+    used=token();
     URI address=URI.create(uri("queryParamsXfjqxx")+"?xzqybh="+URLEncoder.encode(regionCode,StandardCharsets.UTF_8)+"&pageNum="+page+"&pageSize="+config.getPageSize());
-    response=send(HttpRequest.newBuilder(address).GET().header("token",used).header("orderSource",config.getOrderSource()));
+    Map<String,Object> response=send(HttpRequest.newBuilder(address).GET().header("token",used).header("orderSource",config.getOrderSource()));
     String code=String.valueOf(response.get("code"));
     if(code.equals("401")||code.equals("403"))throw new AuthenticationExpired();
-    if(!code.equals("200"))throw new IllegalStateException("119查询失败，业务码="+safeCode(response.get("code")));
-   }catch(AuthenticationExpired e){invalidate(used);if(attempt==0)continue;throw new IllegalStateException("119认证刷新后仍失败");}
-   if(!(response.get("data") instanceof Map))throw new IllegalStateException("119分页data结构异常");
-   return (Map<String,Object>)response.get("data");
+    if(!code.equals("200")){
+     String detail="业务码="+safeCode(response.get("code"))+"；上游信息="+safeMessage(response.get("msg"));
+     if(RETRYABLE_CODES.contains(code))throw new UpstreamUnavailable(detail);
+     throw new IllegalStateException("119查询失败，"+detail);
+    }
+    if(!(response.get("data") instanceof Map))throw new IllegalStateException("119分页data结构异常");
+    return (Map<String,Object>)response.get("data");
+   }catch(AuthenticationExpired e){
+    if(used!=null)invalidate(used);
+    if(authRefreshes++>0)throw new IllegalStateException("119认证刷新后仍失败");
+   }catch(UpstreamUnavailable e){
+    if(transientRetries>=2)throw new IllegalStateException("119接口暂时不可用，已重试3次；"+e.getMessage(),e);
+    Thread.sleep(1000L*++transientRetries);
+   }
   }
-  throw new IllegalStateException("119查询未完成");
  }
  private static final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
   private final java.util.concurrent.CompletableFuture<byte[]> body=new java.util.concurrent.CompletableFuture<>();

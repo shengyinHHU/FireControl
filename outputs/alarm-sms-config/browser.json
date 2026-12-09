@@ -1,0 +1,17 @@
+{
+  "productionMode": true,
+  "actualVue": true,
+  "fixtureHTTP": true,
+  "liveSmsSent": false,
+  "checks": [
+    "current database numbers load; invalid/duplicate numbers focus validation; cancel does not save",
+    "add third recipient, reject blank row, persist all three; remove middle then reduce to one without losing surviving values; saving blocks edits/duplicate submit/close",
+    "conflict and save failure preserve input; explicit reload obtains current revision; Enter retries successfully",
+    "failed load shows no invented phone defaults and has retry; dialog and save controls fit mobile",
+    "clear all recipients with visible pause explanation; empty list survives reload; keyboard add restores one recipient",
+    "100 recipients stay bounded with reachable mobile footer; limit disables add; delete and persist from long list",
+    "ordinary record viewers have no config entry and make no config API request"
+  ],
+  "writes": 9,
+  "errors": []
+}

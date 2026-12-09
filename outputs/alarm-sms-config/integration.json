@@ -1,0 +1,10 @@
+{
+  "isolatedMySQL": true,
+  "stubSmsClient": true,
+  "schemaRepeatSafe": true,
+  "legacyUpgradePreservesEdits": true,
+  "rerunPreservesEmptyAndLongLists": true,
+  "businessDatabaseAccessed": false,
+  "liveSmsSent": false,
+  "result": "ALARM_SMS_OK: variable recipients (3/1/0/100), add/remove/clear/resume, validation/conflicts, real method permissions, real device/119 hooks, commit-only wake, rollback, snapshot/idempotency/concurrent send, exclusions, startup/recovery; liveSmsSent=false"
+}

@@ -1,5 +1,9 @@
 # FireControl design and data context
 
+## Fire SMS settings (2026-12-10)
+
+The incident records toolbar adds 火情短信配置 for operators with fire:alarms:sms and alarm-list permission. AlarmSmsConfigDialog owns a compact editable recipient list (zero to 100 mobiles) in the existing Element Plus/fire.scss dark dialog, with visible labels, validation focus, database loading/retry, optimistic-concurrency feedback and a protected saving state. Preserve record filters and pause silent record refresh while it is open. No new theme or provider credentials in the UI. Rows support adding, deletion with preserved surviving input and keyboard focus, and per-row validation. A bounded scroll area keeps the footer accessible on narrow screens. The empty state explains that saving no recipients pauses future notifications. Save changes future fire recipients; existing jobs keep their snapshots. Source transaction commits immediately wake background SMS sending; a minute-based outbox recovery does not discover alarms. Canonical rules and deployment requirements are in UX-CONTRACT.md. Verification: alarm-sms-config.browser.cjs and tools/sms/verify_alarm_sms.py.
+
 ## Alarm sound status (2026-12-02)
 
 The homepage AlarmAnnunciator uses the current-state labels 报警声音已开启 / 报警声音已关闭 and existing Element Plus BellFilled / MuteNotification icons, with enabled cyan and existing muted text colors. Default armed state attempts sound for new incidents while idle history stays silent. Playback/mute/volume/failure state drives the control; load/play failures and unexpected active-playback interruption show closed with persistent retry guidance. No new visual tokens or changes to the existing stop-batch/incident-handling distinction. UX-CONTRACT.md and alarm-annunciator.browser.cjs own the state and verification details.
@@ -145,6 +149,8 @@ AlarmDetail uses the existing read-only descriptions table to show a review hint
 
 
 ## Dashboard panel height adjustment (2026-11-14)
+
+2026-12-09 user adjustment: transmission summary is one equal-width row of total / fire (24h) / online cards. Existing cyan, red and green figures and route interactions remain. The right default divider shifts down 56px, gateway minimum becomes 180px and narrow-screen basis becomes 264px. The right preference key advances to v2 to apply the new default for existing browsers; the left preference and manual height controls retain their behavior.
 
 The current user request makes vertical height allocation an operator preference on the command dashboard. PanelStack is the shared owner for the left overview/places/monitor column and right alarm/gateway column. Keep the existing navy/cyan panels, typography and header style. The existing 10px inter-panel gap becomes a visible horizontal grip using fire.scss muted/cyan tokens and a vertical-resize cursor; hover and keyboard focus highlight it without animation. Adjacent panels exchange height while the whole column remains bounded. Headers and toolbars stay visible and only list/detail bodies scroll; both video and inspection tabs follow this rule. The map forms its own stacking context so its error overlays cannot intercept panel handles.
 
