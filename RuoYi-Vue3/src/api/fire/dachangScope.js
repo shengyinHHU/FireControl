@@ -18,3 +18,9 @@ export function isInDachang(row) {
  if (!row || [row.lng,row.lat].some(v => v == null || String(v).trim() === '' || !Number.isFinite(Number(v)))) return false
  return geometryCovers(boundary.geometry, Number(row.lng), Number(row.lat))
 }
+
+// The 119 API has already applied its configured geographic scope. Never judge it again
+// against the separate grid geometry used to draw the map. Device records still need local scope.
+export function isInAlarmScope(row) {
+ return row?.sourceCode === '119' || isInDachang(row)
+}

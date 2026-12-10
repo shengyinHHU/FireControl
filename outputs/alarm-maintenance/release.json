@@ -1,0 +1,18 @@
+{
+  "frontend": "firecontrol-frontend-alarm-maintenance-20261210.zip",
+  "frontendSha256": "98fe2877a19bd5390136e3ebb73396cd4a35b210ecac50fa4e8031b16bbb7d0f",
+  "backend": "D:\\javaprogram\\FireControl\\RuoYi-Vue-master\\ruoyi-admin\\target\\ruoyi-admin.jar",
+  "backendSha256": "18e674b5dd354653fc0cf540431527fb5aad248c2e94dfa8a3e1c01dc1211f8c",
+  "sql": "SQL/fire_alarm_maintenance.sql",
+  "frontendTestsPassed": 100,
+  "isolatedRedisChecks": 28,
+  "multiUserBrowser": "passed",
+  "alarmRefreshBrowser": "passed",
+  "realAudioBrowser": "passed",
+  "legacySimulationBrowser": "entry/audio/map verified; full handling scenario blocked by pre-existing old button selector",
+  "frontendBuild": "passed",
+  "backendBuild": "passed",
+  "productionDeployed": false,
+  "productionDatabaseChanged": false,
+  "productionRedisChanged": false
+}

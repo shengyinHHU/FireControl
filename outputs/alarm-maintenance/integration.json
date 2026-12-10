@@ -1,0 +1,8 @@
+{
+  "isolatedRedis": true,
+  "realLuaCAS": true,
+  "actualMethodPermissions": true,
+  "businessDatabaseAccessed": false,
+  "productionRedisAccessed": false,
+  "result": "ALARM_MAINTENANCE_OK checks=28; real isolated Redis/CAS, shared persistent revision, no SQL while paused, global stream hint, stale snapshot/failure discard, permissions; businessDatabaseAccessed=false"
+}

@@ -176,7 +176,7 @@ fire:
     key-store: ${FIRE_RELAY_KEY_STORE:}
     key-store-password-file: ${FIRE_RELAY_KEY_PASSWORD_FILE:}
     secret-file: ${FIRE_RELAY_SECRET_FILE:}
-    allowed-source-cidrs: ${FIRE_RELAY_SOURCE_CIDRS:10.5.89.0/24,10.5.90.0/24}
+    allowed-source-cidrs: ${FIRE_RELAY_SOURCE_CIDRS:10.5.89.0/24,10.5.90.0/24,10.5.91.0/24}
     max-connections: 64
     handshake-seconds: 5
   device:

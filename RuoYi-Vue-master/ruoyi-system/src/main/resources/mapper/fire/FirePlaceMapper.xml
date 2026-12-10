@@ -48,6 +48,24 @@
         ORDER BY p.place_type, p.place_id
         <if test="mapOnly">LIMIT 5001</if>
     </select>
+    <!-- Export intentionally ignores page, search and map-only constraints. Both queries use list data scope. -->
+    <select id="selectExportPlaces" parameterType="com.ruoyi.system.domain.FirePlace" resultType="map">
+        SELECT p.*, r.source_serial, r.raw_data, r.file_name AS source_file
+        FROM fire_place p
+        LEFT JOIN fire_place_import_row r ON r.source_key=p.source_key
+        WHERE p.del_flag='0' AND p.status='0'
+        ${params.dataScope}
+        ORDER BY p.place_type, p.place_id
+    </select>
+    <select id="selectExportContacts" parameterType="com.ruoyi.system.domain.FirePlace" resultType="map">
+        SELECT c.place_id, c.contact_name, c.phone, c.contact_role, c.remark
+        FROM fire_place_contact c JOIN fire_place p ON p.place_id=c.place_id
+        WHERE p.del_flag='0' AND p.status='0' AND c.del_flag='0' AND c.status='0'
+        ${params.dataScope}
+        ORDER BY p.place_id,
+          CASE WHEN c.contact_role IN ('import_responsible','principal','onsite_manager') THEN 0 ELSE 1 END,
+          c.sort_order, c.contact_id
+    </select>
     <select id="lockPlace" parameterType="com.ruoyi.system.domain.FirePlace" resultMap="FirePlaceMap">
         SELECT p.* FROM fire_place p
         WHERE p.place_id=#{placeId} AND p.del_flag='0' AND p.status='0'

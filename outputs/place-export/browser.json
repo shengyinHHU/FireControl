@@ -1,0 +1,14 @@
+{
+  "actualVue": true,
+  "productionMode": true,
+  "fixtureHTTP": true,
+  "actualJavaWorkbook": true,
+  "checks": [
+    "authenticated full export ignores active search/category/page; real generated XLSX downloaded with Chinese filename; busy lock prevents duplicate clicks and preserves list state",
+    "JSON errors, invalid binary and revoked permission never download fake Excel; inline retry recovers",
+    "narrow toolbar remains reachable; zero visible rows still allow a valid workbook with headers",
+    "reader without export permission has no entry and issues no export requests"
+  ],
+  "errors": [],
+  "businessDatabaseAccessed": false
+}

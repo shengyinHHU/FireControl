@@ -1,4 +1,4 @@
-import { isInDachang } from './dachangScope.js'
+import { isInAlarmScope } from './dachangScope.js'
 import { incidentKind, incidentIcon, incidentSummary, incidentUrgent, incidentEnded, incidentClusterKind } from './incidentPresentation'
 import { clusterPlaces, placeIcon, cameraIcon } from './mapPresentation'
 import { hasMapCoordinates, placeLayer } from './placeLayers'
@@ -161,7 +161,7 @@ export async function mountMap(container, { onSelect, onPoint, showBoundary = tr
       })
       if (layers.includes('摄像头')) cameras.forEach(p => marker(p, 'camera', '#73dcc3'))
       if (layers.includes('告警设备')) devices.forEach(p => marker(p, 'device', '#e7bd70'))
-      clusterPlaces(alarms.filter(isInDachang), map.getZoom()).forEach(group => {
+      clusterPlaces(alarms.filter(isInAlarmScope), map.getZoom()).forEach(group => {
         if (group.rows.length === 1) { marker(group.rows[0], 'alarm', '#fc788b'); return }
         const button = document.createElement('button')
         const kind = incidentClusterKind(group.rows)

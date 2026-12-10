@@ -1,3 +1,4 @@
+const { withAlarmMaintenance } = require('./helpers/alarm-maintenance.cjs')
 // Real UI using production-mode configuration, local HTTP fixtures, no live credentials.
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const { spawn } = require('node:child_process')
@@ -32,6 +33,7 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--mode
     const checks = [], errors = []
     let allowed = true, loginSuccess = false, failAlarms = false
     const requests = [], unexpectedRequests = []
+    withAlarmMaintenance(context)
     await context.route('https://webapi.amap.com/**', route => route.abort())
     await context.route('**/prod-api/**', async route => {
       const path = new URL(route.request().url()).pathname.replace('/prod-api', '')

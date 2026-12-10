@@ -1,3 +1,4 @@
+const { withAlarmMaintenance } = require('./helpers/alarm-maintenance.cjs')
 // Real Vue routing/components/audio; controlled backend responses, including uncertain POST outcome.
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const { spawn } = require('node:child_process')
@@ -43,6 +44,7 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--mode
     const place = { placeId: 102, name: '大厂演示场所', placeType: 'industry', address: '测试路1号', longitude: 118.75, latitude: 32.22, coordinateSystem: 'GCJ02', locationStatus: 'review' }
     let records = [], requests = [], failOnce = true, handleCalls = 0, emptyPlaces = false, failPlaces = false
     let permissions = ['*:*:*']
+    withAlarmMaintenance(context)
     await context.route('**/dev-api/**', async route => {
       const url = new URL(route.request().url()), path = decodeURIComponent(url.pathname.replace('/dev-api', ''))
       let body = { code: 200, data: [], rows: [], total: 0 }

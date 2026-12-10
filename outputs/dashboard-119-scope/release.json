@@ -1,0 +1,12 @@
+{
+  "frontend": "firecontrol-frontend-119-scope-20261210.zip",
+  "sha256": "e78335e76c4c7b3677f88f415cb57d8a9513f7917781e119de0928dfe6195615",
+  "frontendTestsPassed": 96,
+  "build": "passed",
+  "browserRegression": "passed",
+  "reportedAlarm": "119:5620",
+  "listAndMapRetainBackend119": true,
+  "backendChangeRequired": false,
+  "databaseChangeRequired": false,
+  "productionDeployed": false
+}

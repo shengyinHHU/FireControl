@@ -19,6 +19,8 @@ public class FireAlarmUpdates implements DisposableBean {
  private final Set<Long> pending=new HashSet<>();
  private final Set<Long> pendingUsers=new HashSet<>();
  private final Set<Long> pendingDevices=new HashSet<>();
+ private final java.util.concurrent.atomic.AtomicBoolean pendingAll=new java.util.concurrent.atomic.AtomicBoolean();
+ public void alarmChangedForAll(){if(!destroyed.get())pendingAll.set(true);}
  private final ScheduledExecutorService executor=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"fire-alarm-push");t.setDaemon(true);return t;});
  private long heartbeat;
  private final java.util.function.LongSupplier clock;
@@ -59,6 +61,7 @@ public class FireAlarmUpdates implements DisposableBean {
    });
  }
  private void flush(){
+  boolean all=pendingAll.getAndSet(false);
   Set<Long> changed; synchronized(pending){changed=new HashSet<>(pending);pending.clear();}
   Set<Long> users;synchronized(pendingUsers){users=new HashSet<>(pendingUsers);pendingUsers.clear();}
   Set<Long> deviceChanges;synchronized(pendingDevices){deviceChanges=new HashSet<>(pendingDevices);pendingDevices.clear();}
@@ -66,7 +69,7 @@ public class FireAlarmUpdates implements DisposableBean {
   subscriptions.forEach((id,s)->{
    if(now>=s.expires()){if(subscriptions.remove(id,s))closeQuietly(s.sink());return;}
    try{
-    if(users.contains(s.user())||!Collections.disjoint(changed,s.gateways()))s.sink().send("alarm-change");
+    if(all||users.contains(s.user())||!Collections.disjoint(changed,s.gateways()))s.sink().send("alarm-change");
     else if(ping)s.sink().send("heartbeat");
    }catch(Exception e){subscriptions.remove(id,s);/* No second completion after a failed write. */}
   });

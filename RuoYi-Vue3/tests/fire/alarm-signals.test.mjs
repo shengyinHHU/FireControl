@@ -55,3 +55,40 @@ test('processing a simulation never acknowledges another pending real alarm', ()
   assert.equal(signals.update([device('real'), simulation]).pendingCount, 2)
   assert.equal(signals.update([device('real'), { ...simulation, simulationHandledAt: 'done' }]).pendingCount, 1)
 })
+
+test('maintenance pauses every signal and resumed data becomes a silent baseline for each screen', () => {
+  const first=createAlarmSignals(),second=createAlarmSignals()
+  for(const signals of [first,second]) {
+    signals.setControl({revision:'normal',paused:false});signals.update([])
+    assert.equal(signals.update([incident('live')]).pendingCount,1)
+    signals.setControl({revision:'importing',paused:true})
+    assert.equal(signals.update([incident('restored-1')]).pendingCount,0)
+    signals.setControl({revision:'restored',paused:false})
+    assert.deepEqual(signals.update([incident('restored-1'),incident('restored-2')]),{fresh:[],pendingCount:0})
+    assert.equal(signals.update([incident('genuine-new'),incident('restored-1'),incident('restored-2')]).fresh[0].id,'genuine-new')
+  }
+})
+
+test('sleeping screen that misses maintenance still sees the changed revision and never replays restored IDs', () => {
+  const signals=createAlarmSignals()
+  signals.setControl({revision:'before',paused:false});signals.update([incident('old-id')])
+  signals.setControl({revision:'after',paused:false})
+  assert.deepEqual(signals.update([incident('new-id-for-history')]),{fresh:[],pendingCount:0})
+  assert.equal(signals.update([incident('new-id-for-history'),incident('real-new')]).pendingCount,1)
+})
+
+test('unknown control suspends current sound; recovery and stale simulation intent cannot replay history', () => {
+  const signals=createAlarmSignals(),simulation={...device('sim:old'),isSimulation:true}
+  signals.setControl({revision:'initial',paused:false});signals.update([])
+  assert.equal(signals.update([incident('live')]).pendingCount,1)
+  signals.suspend();assert.equal(signals.update([incident('live')]).pendingCount,0)
+  signals.setControl({revision:'initial',paused:false})
+  assert.deepEqual(signals.update([incident('history'),simulation],simulation.id),{fresh:[],pendingCount:0})
+  assert.equal(signals.update([incident('late-real'),incident('history')]).fresh[0].id,'late-real')
+})
+
+test('first normal control still permits an explicitly created simulation to alert on entry', () => {
+  const signals=createAlarmSignals(),simulation={...device('sim:new'),isSimulation:true}
+  signals.setControl({revision:'first-control',paused:false})
+  assert.deepEqual(signals.update([incident('history'),simulation],simulation.id),{fresh:[simulation],pendingCount:1})
+})

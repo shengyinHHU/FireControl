@@ -1,0 +1,14 @@
+{
+  "frontend": "firecontrol-frontend-place-export-20261210.zip",
+  "frontendSha256": "6c25002b99c6e8df6b445b4b095ed930fcf739fdbd8f5ba5f65a7e4a0dafde87",
+  "backend": "D:\\javaprogram\\FireControl\\RuoYi-Vue-master\\ruoyi-admin\\target\\ruoyi-admin.jar",
+  "backendSha256": "cb81a32f9f7192b4a5d4bb7beec35fb1de313fd11e300eab206dfbc30fca62f1",
+  "frontendTestsPassed": 94,
+  "backendIntegrationChecks": 358,
+  "allRowsVerified": 5006,
+  "frontendBuild": "passed",
+  "backendBuild": "passed",
+  "sql": "SQL/fire_place_export.sql",
+  "businessDatabaseAccessed": false,
+  "productionDeployed": false
+}

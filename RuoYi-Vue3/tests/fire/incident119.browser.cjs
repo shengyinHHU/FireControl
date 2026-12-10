@@ -1,3 +1,4 @@
+const { withAlarmMaintenance } = require('./helpers/alarm-maintenance.cjs')
 // Actual Vue UI; fixture HTTP responses; no business database or device access.
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const { spawn } = require('node:child_process')
@@ -18,7 +19,8 @@ const checks=[], errors=[]
   const gateway={id:'1',name:'大厂街道用户信息传输装置',placeName:'大厂街道',model:'DH-HY-FAM-1000',serial:'c80000000000',status:'在线',deviceStatus:'装置状态：调试状态、故障、备电故障',lastSeen:'2026-10-20 17:46:02'}
   const event={id:'event1',name:'装置状态：调试状态、故障、备电故障',kind:'fault',placeName:'大厂街道',placeId:'102',gatewayName:gateway.name,deviceId:'gateway:c80000000000',occurredAt:'2026-10-20 17:43:40',deviceTime:'2017-03-09 19:20:03',clockWarning:1,details:'{"statusBits":20,"fire":false}',source:'消控室主机'}
   const incident={id:'119:1',code:'fixture119',sourceCode:'119',source:'119警情',name:'社会救助测试记录',kind:'3',caseTypeCode:'3',caseTypeName:'社会救助',caseNatureName:'实警',caseLevelName:'一级',mergeStatusName:'未合并',address:'大厂街道测试地址',description:'社会救助测试记录',placeName:'大厂街道测试地址',occurredAt:'2026-10-21 13:14:16',lastSyncedAt:'2026-10-21 15:00:00',status:'返队',streetRegion:'33点范围；地区=大厂街道',coordinateStatus:'valid',boundaryReview:true,boundaryDistanceM:0.3,lng:118.75163,lat:32.212305}
-  await context.route('**/dev-api/**',async route=>{
+  withAlarmMaintenance(context)
+    await context.route('**/dev-api/**',async route=>{
    const u=new URL(route.request().url()), p=u.pathname.replace('/dev-api','')
    let data={code:200,data:[]}
    if(p==='/getInfo')data={code:200,user:{userId:1,userName:'admin',nickName:'管理员',avatar:''},roles:['admin'],permissions:['*:*:*']}

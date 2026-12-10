@@ -3,7 +3,7 @@
     <div v-if="!embedded" class="fire-page-title">
       <div><div class="fire-kicker">{{ eventOnly ? 'INCIDENT RECORDS' : 'DEVICE MONITORING' }}</div><h1>{{ eventOnly ? '消防警情记录' : '传输装置' }}</h1>
         <p>{{ eventOnly ? '119警情与设备上报 · 保留来源和原始状态' : '真实设备上报 · 通信、设备状态与火警分别记录' }}</p></div>
-      <div class="fire-toolbar"><router-link to="/fire/dashboard">指挥大屏 ↗</router-link><el-button v-if="eventOnly && canFire('alarms', 'sms')" @click="smsConfigOpen = true">火情短信配置</el-button><el-button :loading="loading" @click="load">刷新记录</el-button></div>
+      <div class="fire-toolbar"><router-link to="/fire/dashboard">指挥大屏 ↗</router-link><el-button v-if="eventOnly && canFire('alarms', 'maintenance')" @click="maintenanceOpen = true">数据库维护</el-button><el-button v-if="eventOnly && canFire('alarms', 'sms')" @click="smsConfigOpen = true">火情短信配置</el-button><el-button :loading="loading" @click="load">刷新记录</el-button></div>
     </div>
     <el-tabs v-if="!embedded" v-model="tab" @tab-change="changeTab">
       <el-tab-pane v-if="!eventOnly" label="传输装置" name="gateways" />
@@ -43,6 +43,7 @@
     <AlarmDetail v-model="eventOpen" :alarm-id="selectedId" @changed="load" />
     <AlarmSimulationDialog v-if="eventOnly && canFire('alarms', 'simulate') && canFire('places')" v-model="simulationOpen" :source="source" @created="simulationCreated" />
     <AlarmSmsConfigDialog v-if="eventOnly && !embedded && canFire('alarms', 'sms')" v-model="smsConfigOpen" />
+    <AlarmMaintenanceDialog v-if="eventOnly && !embedded && canFire('alarms', 'maintenance')" v-model="maintenanceOpen" />
     <el-dialog v-model="detailOpen" title="设备接入记录" class="fire-dialog" width="min(850px, 94vw)" append-to-body>
       <el-descriptions :column="1" border><el-descriptions-item v-for="column in columns" :key="column.key" :label="column.label">{{ selected?.[column.key] ?? '—' }}</el-descriptions-item></el-descriptions>
       <template v-if="tab === 'protocolMessages'"><h3>原始十六进制</h3><pre class="device-raw">{{ selected?.rawHex }}</pre><p>{{ selected?.error || '' }}</p><pre class="device-raw">{{ selected?.parsed || '' }}</pre></template>
@@ -52,6 +53,7 @@
 <script setup>
 import { workflowStateLabel } from '@/api/fire/workflowLabels'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import AlarmMaintenanceDialog from './AlarmMaintenanceDialog.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { listDeviceRecords } from '@/api/fire/deviceAccess'
 import { createTableRefresh, reconcileTableRows } from '@/api/fire/tableRefresh'
@@ -72,6 +74,7 @@ const page = ref(Math.max(1, Number(route.query.page) || 1)), rows = ref([]), to
 const detailOpen = ref(false), eventOpen = ref(false), selected = ref(null), selectedId = ref('')
 const simulationOpen = ref(false), simulationId = ref('')
 const smsConfigOpen = ref(false)
+const maintenanceOpen = ref(false)
 function simulationCreated(result) {
  simulationId.value = result.id
  keyword.value='';kind.value='';source.value='';caseType.value='';search()
@@ -93,11 +96,11 @@ const refreshQueue = createTableRefresh(async (silent, isCurrent) => {
   rows.value=reconcileTableRows(rows.value,res.rows);total.value=res.total;error.value=''
  } catch(e) { if(isCurrent()) { if(!silent){rows.value=[];total.value=0}error.value=(e.message || '设备记录加载失败')+(silent?'；当前保留上次成功记录，将自动重试':'') } }
  finally {if(isCurrent())loading.value=false}
-}, { paused: () => document.hidden || detailOpen.value || eventOpen.value || simulationOpen.value || smsConfigOpen.value })
+}, { paused: () => document.hidden || detailOpen.value || eventOpen.value || simulationOpen.value || smsConfigOpen.value || maintenanceOpen.value })
 // Preserve the independent 119 record page's cadence, now without a background loading overlay.
 const updateState = useDeviceUpdates(() => refreshQueue.refresh(true), props.embedded || !props.eventOnly ? 'gateways' : 'alarms', props.eventOnly ? 5000 : 60000)
 function load() { refreshQueue.refresh() }
-watch([detailOpen,eventOpen,simulationOpen,smsConfigOpen], () => refreshQueue.resume())
+watch([detailOpen,eventOpen,simulationOpen,smsConfigOpen,maintenanceOpen], () => refreshQueue.resume())
 function persist() { if(props.embedded)return;router.replace({ query:{...route.query,tab:tab.value,keyword:keyword.value || undefined,kind:kind.value || undefined,source:source.value || undefined,caseType:caseType.value || undefined,page:String(page.value)} }) }
 function search() { page.value=1;persist();load() }
 function changeSource() { kind.value='';caseType.value='';search() }

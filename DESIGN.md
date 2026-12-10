@@ -1,5 +1,17 @@
 # FireControl design and data context
 
+## Global maintenance control (2026-12-10)
+
+消防警情记录 adds 数据库维护 beside the existing SMS configuration action. Reuse the Element Plus/fire.scss dialog, status alert, loading/error/retry and destructive-action-style confirmations. Explain that pause applies to dashboard sound/light/new-incident messages, that ingestion/119 synchronization continue, and that resume takes current records as silent history. The operator needs the maintenance permission; viewers only read shared status. A persistent dashboard banner explains preserved list data while paused. Control polling runs independently from SQL snapshot polling, and revision fencing applies to all viewers, including suspended tabs. Redis owns state outside MySQL imports. UX-CONTRACT.md owns deployment/behavior, and outputs/alarm-maintenance contains verified operator/narrow and paused-dashboard examples.
+
+## 119 display follows backend scope (2026-12-10)
+
+The 119 API owns geographic inclusion. Dashboard, MapPanel and the map adapter display returned 119 incidents directly through isInAlarmScope, without testing them against the independently drawn grid polygons. This corrects the reported Xuyao 119:5620 incident missing from the top-right list and map. Preserve all existing presentation, polling, source tabs and ordinary map-layer controls. Invalid/missing positions only prevent marker placement, not a returned incident's list entry. Device geographic behavior remains unchanged. UX-CONTRACT.md and dashboard-119-scope verification artifacts record the policy and regression.
+
+## Key-place export (2026-12-10)
+
+PlaceManager adds 导出重点场所 beside 导入场所 using the existing toolbar, Element Plus Download icon and dark theme. Export has its own loading/status and retry error, without replacing the current rows or filters. It exports all list-visible records rather than the current search or page; the button tooltip explains this. FirePlaceExcel owns the shared 21 template columns and 监管对象 sheet, appending additional current fields/contact details for complete records. Use neutral Excel headers, frozen first row, filter controls, readable widths, explicit text formats for phones/IDs and literal strings for formula-like content. No new UI theme, mock fallback or import-overwrite flow. UX-CONTRACT.md owns permissions, data scope and deployment; tools/place-export/verify_project.py and place-export.browser.cjs verify the feature.
+
 ## Fire SMS settings (2026-12-10)
 
 The incident records toolbar adds 火情短信配置 for operators with fire:alarms:sms and alarm-list permission. AlarmSmsConfigDialog owns a compact editable recipient list (zero to 100 mobiles) in the existing Element Plus/fire.scss dark dialog, with visible labels, validation focus, database loading/retry, optimistic-concurrency feedback and a protected saving state. Preserve record filters and pause silent record refresh while it is open. No new theme or provider credentials in the UI. Rows support adding, deletion with preserved surviving input and keyboard focus, and per-row validation. A bounded scroll area keeps the footer accessible on narrow screens. The empty state explains that saving no recipients pauses future notifications. Save changes future fire recipients; existing jobs keep their snapshots. Source transaction commits immediately wake background SMS sending; a minute-based outbox recovery does not discover alarms. Canonical rules and deployment requirements are in UX-CONTRACT.md. Verification: alarm-sms-config.browser.cjs and tools/sms/verify_alarm_sms.py.

@@ -1,0 +1,19 @@
+{
+  "actualVue": true,
+  "productionMode": true,
+  "independentUsers": 2,
+  "operatorUI": true,
+  "fixtureHTTP": true,
+  "audioStateSpy": true,
+  "checks": [
+    "one operator pauses both independent users without closing screens, including a screen with an in-flight SQL snapshot; active audio/light stop",
+    "maintenance control remains readable while SQL is unavailable; paused dashboards make no new snapshot queries",
+    "restoring 150 records under new IDs is silent for both screens; a delayed old-generation response cannot create an alert",
+    "newly received real incident after resume alerts on both screens even when its source alarm time is old",
+    "control outage suspends signals and status recovery does not replay an existing batch",
+    "operator conflict has reload and narrow-screen controls; ordinary viewers cannot access the maintenance entry"
+  ],
+  "errors": [],
+  "writes": 3,
+  "businessDatabaseAccessed": false
+}

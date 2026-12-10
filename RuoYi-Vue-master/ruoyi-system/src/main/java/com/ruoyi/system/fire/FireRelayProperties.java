@@ -11,7 +11,7 @@ public class FireRelayProperties {
     private String bindAddress = "127.0.0.1", nodeId = "site-01";
     private String keyStore = "", keyStorePasswordFile = "", secretFile = "";
     private int port = 22000, maxConnections = 64, handshakeSeconds = 5;
-    private List<String> allowedSourceCidrs = List.of("10.5.89.0/24", "10.5.90.0/24");
+    private List<String> allowedSourceCidrs = List.of("10.5.89.0/24", "10.5.90.0/24", "10.5.91.0/24");
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean v) { enabled = v; }

@@ -40,7 +40,7 @@
 | `fire.relay.enabled` | 是否启用转发接收 |
 | `fire.relay.bind-address` / `port` | 开发电脑直接接收时为 `0.0.0.0:22000`；仅SSH接入时建议 `127.0.0.1:22000` |
 | `fire.relay.node-id` | 必须与转发端 node_id 一致 |
-| `fire.relay.allowed-source-cidrs` | 此节点可报告的设备源网段，默认 `10.5.89.0/24,10.5.90.0/24` |
+| `fire.relay.allowed-source-cidrs` | 此节点可报告的设备源网段，默认 `10.5.89.0/24,10.5.90.0/24,10.5.91.0/24` |
 | `fire.relay.key-store` | PKCS12服务器证书和私钥路径 |
 | `fire.relay.key-store-password-file` / `secret-file` | 密码及节点密钥文件路径 |
 

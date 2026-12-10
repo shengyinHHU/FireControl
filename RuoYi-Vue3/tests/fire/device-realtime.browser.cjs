@@ -1,3 +1,4 @@
+const { withAlarmMaintenance } = require('./helpers/alarm-maintenance.cjs')
 // Real Vue with controlled HTTP/SSE. No business database or real device is accessed.
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const { spawn } = require('node:child_process')
@@ -30,7 +31,8 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','f
   let gatewayVersion=0,eventVersion=0,messageVersion=0
   const gateway=n=>({id:String(n),deviceCode:String(n),name:'实时装置'+n,placeName:'测试单位',unitName:'测试单位',allowedIp:'10.0.0.'+n,enabled:'0',revision:0,status:gatewayVersion?'在线':'离线',lastSeen:gatewayVersion?'2026-11-24 17:00:01':'2026-11-24 17:00:00'})
   const alarm=()=>({id:'event-1',sourceCode:'device',source:'传输装置',kind:'fire',name:'设备事件版本'+eventVersion,placeName:'测试单位',gatewayId:'1',occurredAt:'2026-11-24 17:00:00'})
-  await context.route('**/dev-api/**',async route=>{
+  withAlarmMaintenance(context)
+    await context.route('**/dev-api/**',async route=>{
    const url=new URL(route.request().url()),p=url.pathname.replace('/dev-api','');let body={code:200,data:[],rows:[],total:0}
    if(p==='/getInfo')body={code:200,user:{userId:readonly?2:1,userName:'fixture',nickName:'测试用户',avatar:''},roles:readonly?['monitor']:['admin'],permissions:readonly?['fire:gateways:list']:['*:*:*']}
    else if(p==='/getRouters')body={code:200,data:[]}

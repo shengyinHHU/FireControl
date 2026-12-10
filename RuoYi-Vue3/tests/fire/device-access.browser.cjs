@@ -1,3 +1,4 @@
+const { withAlarmMaintenance } = require('./helpers/alarm-maintenance.cjs')
 // Actual Vue UI; fixture HTTP responses; no business database or device access.
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const { spawn } = require('node:child_process')
@@ -20,7 +21,8 @@ const checks=[], errors=[]
   const gateway={id:'1',name:'大厂街道用户信息传输装置',placeName:'大厂街道',unitName:'大厂街道',deviceCode:'200',revision:0,enabled:'0',allowedIp:'10.5.90.49',centerAddress:'640000000000',model:'DH-HY-FAM-1000',serial:'c80000000000',status:'在线',deviceStatus:'装置状态：调试状态、故障、备电故障',lastSeen:'2026-10-20 17:46:02'}
   let gateways=[gateway]
   const event={id:'event1',name:'装置状态：调试状态、故障、备电故障',kind:'fault',placeName:'大厂街道',placeId:'102',gatewayName:gateway.name,deviceId:'gateway:c80000000000',occurredAt:'2026-10-20 17:43:40',deviceTime:'2017-03-09 19:20:03',clockWarning:1,details:'{"statusBits":20,"fire":false}',source:'消控室主机'}
-  await context.route('**/dev-api/**',async route=>{
+  withAlarmMaintenance(context)
+    await context.route('**/dev-api/**',async route=>{
    const u=new URL(route.request().url()), p=u.pathname.replace('/dev-api','')
    assert.ok(!p.startsWith('/fire/hosts')&&!p.startsWith('/fire/assets/hosts'),'removed host API must never be requested')
    let data={code:200,data:[]}

@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.system.service.FirePlaceWriteService;
+import com.ruoyi.system.fire.FirePlaceExportService;
+import com.ruoyi.system.fire.FirePlaceExcel;
 import com.ruoyi.common.core.page.TableDataInfo;
 import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.common.core.controller.BaseController;
@@ -30,6 +32,20 @@ public class FirePlaceController extends BaseController
     private IFirePlaceService placeService;
     @Autowired
     private FirePlaceWriteService writes;
+    @Autowired
+    private FirePlaceExportService exports;
+
+    @PreAuthorize("@ss.hasPermi('fire:places:list') and @ss.hasPermi('fire:places:export')")
+    @Log(title="重点场所导出",businessType=BusinessType.EXPORT,isSaveResponseData=false)
+    @PostMapping("/export")
+    public void export(jakarta.servlet.http.HttpServletResponse response)throws java.io.IOException {
+        // No request-bound filters or page parameters: export every currently visible place.
+        var snapshot=exports.snapshot(new FirePlace());
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition","attachment; filename=key-places.xlsx; filename*=UTF-8''%E9%87%8D%E7%82%B9%E5%9C%BA%E6%89%80.xlsx");
+        response.setHeader("Cache-Control","no-store");
+        FirePlaceExcel.write(snapshot,response.getOutputStream());
+    }
 
     @PreAuthorize("@ss.hasPermi('fire:places:list') and @ss.hasPermi('fire:places:edit')")
     @GetMapping("/{placeId}/edit")

@@ -1,3 +1,4 @@
+const { withAlarmMaintenance } = require('./helpers/alarm-maintenance.cjs')
 // Actual dashboard, controlled HTTP/SSE, and real uploaded WAV playback in Edge.
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const { spawn } = require('node:child_process')
@@ -45,6 +46,7 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', ...(pro
     const incident = id => ({ ...device(id), sourceCode: '119', source: '119警情', caseTypeCode: '2', kind: '2', caseTypeName: '抢险救援', status: '返队' })
     const history = device('history')
     let rows = [history], fail = false, calls = 0
+    withAlarmMaintenance(context)
     await context.route(`**${apiPrefix}/**`, async route => {
       const p = new URL(route.request().url()).pathname.replace(apiPrefix, '')
       let body = { code: 200, data: [], rows: [], total: 0 }

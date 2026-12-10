@@ -34,7 +34,9 @@ public class FireRelayTestHost {
         relay.setKeyStore(args[2] + "/receiver.p12");
         relay.setKeyStorePasswordFile(args[2] + "/keystore-password.secret");
         relay.setSecretFile(args[2] + "/relay.secret"); relay.setNodeId("site-01");
-        relay.setAllowedSourceCidrs(List.of("10.5.89.0/24", "10.5.90.0/24", "127.0.0.0/8"));
+        var allowedSourceCidrs = new ArrayList<>(relay.getAllowedSourceCidrs());
+        allowedSourceCidrs.add("127.0.0.0/8");
+        relay.setAllowedSourceCidrs(allowedSourceCidrs);
         relay.setMaxConnections(4); relay.setHandshakeSeconds(2);
         var receiver = new FireRelayServer(relay, devices, service, connections);
         var direct = new FireTcpServer(devices, service, connections);

@@ -1,3 +1,4 @@
+const { withAlarmMaintenance } = require('./helpers/alarm-maintenance.cjs')
 // Real dashboard in production mode, with controlled HTTP data (no live cameras).
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const { spawn } = require('node:child_process')
@@ -24,6 +25,7 @@ const close = (a, b, message) => assert.ok(Math.abs(a - b) < 2, `${message}: ${a
         return Promise.resolve(new Response(new ReadableStream({ start(controller) { options.signal.addEventListener('abort', () => controller.close()) } }), { headers: { 'Content-Type': 'text/event-stream' } }))
       }
     })
+    withAlarmMaintenance(context)
     await context.route('https://webapi.amap.com/**', route => route.abort())
     const places = Array.from({ length: 40 }, (_, i) => ({ placeId: i + 1, name: `大厂街道重点场所 ${i + 1}`, address: `大厂街道测试路 ${i + 1} 号`, placeType: 'industry', longitude: 118.75, latitude: 32.22, coordinateSystem: 'GCJ02' }))
     const alarms = Array.from({ length: 12 }, (_, i) => ({ id: `event-${i}`, sourceCode: 'device', source: '传输装置', kind: 'fire', name: `传输装置火警上报 ${i + 1}`, placeName: places[i].name, placeId: String(i + 1), lng: 118.75, lat: 32.22, occurredAt: new Date().toISOString().slice(0, 19).replace('T', ' '), status: '待核验', deviceId: 'gateway-1' }))

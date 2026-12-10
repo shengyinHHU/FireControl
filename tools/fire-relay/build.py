@@ -49,7 +49,7 @@ def provision(directory, node="site-01", target="10.214.18.130", bind="0.0.0.0",
     (forwarder / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     properties = ["# Local receiver credentials. Never commit or copy this directory to the relay PC.",
                   "fire.relay.enabled=true", "fire.relay.bind-address=" + bind, "fire.relay.port=" + str(port),
-                  "fire.relay.node-id=" + node, "fire.relay.allowed-source-cidrs=10.5.89.0/24,10.5.90.0/24",
+                  "fire.relay.node-id=" + node, "fire.relay.allowed-source-cidrs=10.5.89.0/24,10.5.90.0/24,10.5.91.0/24",
                   "fire.relay.key-store=" + (private / "receiver.p12").resolve().as_posix(),
                   "fire.relay.key-store-password-file=" + (private / "keystore-password.secret").resolve().as_posix(),
                   "fire.relay.secret-file=" + (private / "relay.secret").resolve().as_posix()]

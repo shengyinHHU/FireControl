@@ -63,3 +63,19 @@ export function removeDatabasePlace(row) {
   requireLogin()
   return request({ url: `/fire/places/${encodeURIComponent(row.id)}`, method: 'delete', params: { revision: row.revision } })
 }
+
+export async function exportDatabasePlaces() {
+  requireLogin()
+  let blob
+  try { blob = await request({ url: '/fire/places/export', method: 'post', responseType: 'blob', timeout: 120000, silentError: true, headers: { repeatSubmit: false } }) }
+  catch (error) { throw Error(error.response?.status === 403 ? '没有导出权限，请联系管理员' : error.response?.status === 401 ? '登录已过期，请重新登录后导出' : '场所导出请求失败，请稍后重试') }
+  // Binary requests bypass the normal JSON response interceptor. Never download an error as Excel.
+  if (blob.type.includes('json') || blob.type.startsWith('text/')) {
+    let message = '场所导出失败，请重试'
+    try { const result = JSON.parse(await blob.text()); message = result.msg || message } catch {}
+    throw Error(message)
+  }
+  const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer())
+  if (signature.length !== 4 || signature[0] !== 0x50 || signature[1] !== 0x4b || signature[2] !== 3 || signature[3] !== 4) throw Error('导出文件格式异常，请重试')
+  return blob
+}

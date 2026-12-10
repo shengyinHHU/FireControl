@@ -19,9 +19,10 @@
         </div>
       </div>
     </header>
-    <div v-if="error || alarmError" class="fire-error">
-      {{ alarmError || error }}<el-button link @click="refresh">重试</el-button>
+    <div v-if="error || alarmError || controlError" class="fire-error">
+      {{ controlError || alarmError || error }}<el-button link @click="refresh">重试</el-button>
     </div>
+    <div v-if="alarmControl?.paused" class="alarm-maintenance-note" role="status">数据库维护中 · 已暂停大屏声音、闪烁和新增提醒，当前保留维护前的警情列表；恢复后历史警情静默加载。</div>
     <div class="command-grid">
       <PanelStack ref="leftStack" class="command-column left-column" :enabled="wideMap" storage-key="fire:dashboard:panels:v1:left" :panels="leftPanels" :initial-sizes="initialLeftSizes">
         <template #overview>
@@ -247,12 +248,13 @@ import { fire } from '@/api/fire'
 import { getToken } from '@/utils/auth'
 import { startAlarmStream } from '@/api/fire/alarmStream'
 import { createAlarmSignals } from '@/api/fire/alarmSignals'
+import { getAlarmMaintenance, getDashboardAlarms } from '@/api/fire/alarmMaintenance'
 import { deviceAlarmStats } from '@/api/fire/deviceAccess'
 import { PLACE_LAYERS } from '@/api/fire/placeLayers'
 import { listDashboardPlaces } from '@/api/fire/places'
 import { canFire } from '@/api/fire/access'
 import { hostAlarmSummary, isActiveFire, isDisplayAlarm } from '@/api/fire/rules'
-import { isInDachang } from '@/api/fire/dachangScope.js'
+import { isInAlarmScope } from '@/api/fire/dachangScope.js'
 import { isFireMock } from '@/api/fire/config'
 import { attempt } from '../useFire'
 import Panel from '@/components/Fire/Panel.vue'
@@ -267,6 +269,26 @@ import VideoDialog from '@/components/Fire/VideoDialog.vue'
 import AlarmDetail from '@/components/Fire/AlarmDetail.vue'
 import AlarmAnnunciator from '@/components/Fire/AlarmAnnunciator.vue'
 const alarmSignals = createAlarmSignals()
+const alarmControl = ref(null), controlError = ref('')
+let controlBusy = false, controlFence = 0
+async function refreshAlarmControl() {
+  if (disposed || controlBusy || !canFire('alarms')) return
+  controlBusy = true
+  let changed = false
+  try {
+    const next = await getAlarmMaintenance()
+    if (disposed) return
+    changed = alarmSignals.setControl(next)
+    if (changed) { controlFence++; pendingAlarmCount.value = 0 }
+    alarmControl.value = next; controlError.value = ''
+  } catch (e) {
+    if (!disposed) {
+      alarmSignals.suspend(); controlFence++; pendingAlarmCount.value = 0; alarmControl.value = null
+      controlError.value = (e.message || '报警提示状态加载失败') + '；提示已暂缓，正在重试'
+    }
+  } finally { controlBusy = false }
+  if (changed && alarmControl.value && !alarmControl.value.paused) refreshAlarms()
+}
 const route = useRoute(), router = useRouter()
 const pendingAlarmCount = ref(0), alarmSequence = ref(0)
 function stopAlarmSignals() { alarmSignals.stop(); pendingAlarmCount.value = 0 }
@@ -351,6 +373,7 @@ const gatewayStats = computed(() => [
 
 let polling,
   alarmPolling,
+  controlPolling,
   alarmFollowup,
   stopAlarmStream,
   alarmBusy = false,
@@ -367,14 +390,18 @@ async function refreshAlarmStats() {
   finally { alarmStatsBusy = false }
 }
 async function refreshAlarms() {
-  if (disposed || !canFire('alarms')) return
+  if (disposed || !canFire('alarms') || !alarmControl.value || alarmControl.value.paused) return
   if (alarmBusy) { alarmQueued = true; return }
   alarmBusy = true
+  const fence = controlFence
   refreshAlarmStats()
   try {
-    const response = await fire.list('alarms', { pageSize: 1000, workflowStatus: 'open' })
-    if (disposed) return
-    alarms.value = response.rows.filter(isInDachang)
+    const response = await getDashboardAlarms()
+    if (disposed || fence !== controlFence || !alarmControl.value) return
+    if (response.control.revision !== alarmControl.value.revision || response.control.paused || !response.available) {
+      refreshAlarmControl(); return
+    }
+    alarms.value = response.rows.filter(isInAlarmScope)
     const simulationId = typeof route.query.simulation === 'string' ? route.query.simulation : ''
     const { fresh, pendingCount } = alarmSignals.update(alarms.value, simulationId)
     if (simulationId && alarms.value.some(row => row.id === simulationId && row.isSimulation)) {
@@ -417,7 +444,7 @@ async function refreshResources() {
   } catch (e) { if (!disposed) error.value = e.message }
   finally { busy = false }
 }
-function refresh() { refreshAlarms(); refreshResources() }
+function refresh() { refreshAlarmControl(); refreshAlarms(); refreshResources() }
 
 function showPlace(id) {
   placeId.value = id
@@ -462,8 +489,10 @@ onMounted(() => {
   ticking = setInterval(tick, 1000)
   polling = setInterval(refreshResources, 30000)
   alarmPolling = setInterval(refreshAlarms, 3000)
+  // Independent of the SQL snapshot: a slow/failed import query must not prevent global pause.
+  controlPolling = setInterval(refreshAlarmControl, 3000)
   if (canFire('alarms')) stopAlarmStream = startAlarmStream({
-    url: import.meta.env.VITE_APP_BASE_API + '/fire/alarms/stream', getToken, onChange: refreshAlarms,
+    url: import.meta.env.VITE_APP_BASE_API + '/fire/alarms/stream', getToken, onChange: () => { refreshAlarmControl(); refreshAlarms() },
   })
 })
 onBeforeUnmount(() => {
@@ -472,11 +501,13 @@ onBeforeUnmount(() => {
   clearInterval(ticking)
   clearInterval(polling)
   clearInterval(alarmPolling)
+  clearInterval(controlPolling)
   clearTimeout(alarmFollowup)
   stopAlarmStream?.()
 })
 </script>
 <style scoped>
+.alarm-maintenance-note { color:#e7bd70; padding:8px 12px; line-height:1.5; }
 .command-screen {
   height: 100vh;
   min-height: 700px;

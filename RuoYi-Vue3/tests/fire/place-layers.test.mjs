@@ -103,6 +103,12 @@ test('map adapter removes stale markers, does not duplicate after repeated toggl
     render([]); assert.equal(markers().length, 0)
     for (let i = 0; i < 10; i++) { render(['重点企业']); render([]) }
     assert.equal(markers().length, 0)
+    const incident={id:'119:5620',sourceCode:'119',name:'居民家冒烟',placeName:'徐窑小区2栋204室',lng:118.73131816,lat:32.21127354}
+    adapter.setFeatures({places:[],grids:[],cameras:[],devices:[],alarms:[incident],layers:['119警情']})
+    assert.equal(markers().length,1,'real map adapter must not remove backend-included 119 outside grid geometry')
+    assert.deepEqual(markers()[0].options.position,[118.73131816,32.21127354])
+    adapter.setFeatures({places:[],grids:[],cameras:[],devices:[],alarms:[{...incident,sourceCode:'device'}],layers:['传输装置']})
+    assert.equal(markers().length,0,'device geographic scope remains unchanged')
     adapter.destroy()
   } finally { globalThis.window = beforeWindow; globalThis.document = beforeDocument }
 })

@@ -8,4 +8,6 @@ public interface FirePlaceMapper
     List<FirePlace> selectMapPlaces(FirePlace query);
     FirePlace lockPlace(FirePlace query);
     List<java.util.Map<String, Object>> selectContacts(FirePlace query);
+    List<java.util.Map<String, Object>> selectExportPlaces(FirePlace query);
+    List<java.util.Map<String, Object>> selectExportContacts(FirePlace query);
 }

@@ -319,7 +319,7 @@ import { getToken } from '@/utils/auth'
 import { listMapPlaces } from '@/api/fire/places'
 import { PLACE_LAYERS, filterMapPlaces, normalizeMapPlace } from '@/api/fire/placeLayers'
 import { fireAlarmPoints } from '@/api/fire/rules'
-import { isInDachang } from '@/api/fire/dachangScope.js'
+import { isInAlarmScope } from '@/api/fire/dachangScope.js'
 import { mountMap } from '@/api/fire/mapAdapter'
 import { fire } from '@/api/fire'
 import { canFire } from '@/api/fire/access'
@@ -419,7 +419,7 @@ const shownDevices = computed(() =>
 )
 // Active fire markers are never hidden by ordinary resource/category filters.
 const alarmPoints = computed(() => fireAlarmPoints(props.alarmRows === undefined ? alarms.value : props.alarmRows, useDatabasePlaces ? databasePlaces.value : places.value, devices.value))
-const visibleAlarmPoints = computed(() => filterIncidents(alarmPoints.value.filter(isInDachang), layers.value))
+const visibleAlarmPoints = computed(() => filterIncidents(alarmPoints.value.filter(isInAlarmScope), layers.value))
 const toggle = (l) => {
   layers.value = layers.value.includes(l)
     ? layers.value.filter((x) => x !== l)

@@ -8,11 +8,13 @@
     "notification bursts coalesce with no overlapping alarm requests",
     "failed refresh retains prior alarms and automatically recovers through polling",
     "670 incoming rows become 100 geographically filtered/displayable cards and matching map rows; tab counts, full active-fire count, keyboard and narrow layout verified",
+    "reported 119:5620 Xuyao alarm appears in right-side list and MapPanel markers, and triggers the normal new-alarm signal without grid rechecking",
+    "returned 119 without coordinates stays in the list without generating an invalid map marker",
     "fewer than 100 and empty refreshes show every qualifying row and remove the limit hint",
     "polling continues after stream disconnect",
     "leaving dashboard stops alarm polling and stream lifecycle"
   ],
-  "alarmCalls": 11,
+  "alarmCalls": 14,
   "maxActive": 1,
   "errors": []
 }

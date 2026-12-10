@@ -1,0 +1,11 @@
+{
+  "isolatedMySQL": true,
+  "sqlRepeatSafe": true,
+  "actualMyBatis": true,
+  "actualDataScope": true,
+  "actualMethodPermissions": true,
+  "workbookReopened": true,
+  "allRowsVerified": 5006,
+  "businessDatabaseAccessed": false,
+  "result": "PLACE_EXPORT_OK checks=358; exact template/current fields/all contacts/phone+ID precision/formula safety/full 5006 rows/scoped list+export permission/empty export; businessDatabaseAccessed=false"
+}

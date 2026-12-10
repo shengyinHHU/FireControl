@@ -1,3 +1,4 @@
+const { withAlarmMaintenance } = require('./helpers/alarm-maintenance.cjs')
 // Real production-mode Vue, fixture HTTP only. Never calls a live SMS provider.
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const { spawn } = require('node:child_process')
@@ -17,6 +18,7 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--mode
       const nativeFetch = window.fetch.bind(window)
       window.fetch = (url, options) => String(url).endsWith('/stream') ? Promise.resolve(new Response(new ReadableStream({ start(controller) { options.signal.addEventListener('abort', () => controller.close()) } }), { headers: { 'Content-Type': 'text/event-stream' } })) : nativeFetch(url, options)
     })
+    withAlarmMaintenance(context)
     await context.route('**/prod-api/**', async route => {
       const request = route.request(), path = new URL(request.url()).pathname.replace('/prod-api', '')
       let body = { code: 200, data: [], rows: [], total: 0 }
