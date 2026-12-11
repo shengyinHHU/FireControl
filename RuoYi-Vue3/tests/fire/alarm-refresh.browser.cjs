@@ -7,7 +7,7 @@ const base='http://127.0.0.1:5178'
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','firemock','--host','127.0.0.1','--port','5178','--strictPort'],{windowsHide:true,stdio:'ignore',env:{...process.env,VITE_FIRE_MAP_PROVIDER:'svg'}})
 ;(async()=>{let browser;let release;const slow=new Promise(r=>release=r),checks=[];try{
  for(let i=0;i<100;i++){try{if((await fetch(base)).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
- browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true})
+ browser=await chromium.launch({executablePath:process.env.FIRE_BROWSER_EXECUTABLE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true})
  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'})
  await context.addCookies([{name:'Admin-Token',value:'fixture-only',url:base}])
  await context.addInitScript(()=>{

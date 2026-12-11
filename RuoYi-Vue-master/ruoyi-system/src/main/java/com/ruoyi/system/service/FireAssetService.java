@@ -20,7 +20,7 @@ public class FireAssetService {
  private String address(String v,String label){v=text(v,12,label,false);if(v!=null&&!v.matches("[0-9a-fA-F]{12}"))throw error(label+"必须是报文中的12位十六进制地址");return v==null?null:v.toLowerCase(Locale.ROOT);}
  private String ip(String v,String label){v=text(v,45,label,false);if(v!=null){String[] parts=v.split("\\.",-1);if(parts.length!=4)throw error(label+"需填写IPv4地址");for(String p:parts)if(!p.matches("[0-9]{1,3}")||Integer.parseInt(p)>255)throw error(label+"格式错误");}return v;}
  private Map<String,Object> args(FireAsset a){Map<String,Object> r=new HashMap<>();r.put("a",a);r.put("actor",SecurityUtils.getUsername());r.put("deptId",SecurityUtils.getDeptId());r.put("userId",SecurityUtils.getUserId());return r;}
- public java.util.List<Map<String,Object>> unregistered(){if(!SecurityUtils.isAdmin(SecurityUtils.getUserId()))throw error("未登记报文仅管理员可查看");return mapper.unregistered();}
+ public java.util.List<Map<String,Object>> unregistered(){if(!SecurityUtils.isAdmin(SecurityUtils.getUserId())&&!SecurityUtils.hasPermi("fire:gateways:unregistered"))throw error("无权查看未登记报文");return mapper.unregistered();}
  public Map<String,Object> gateway(Long id){FireAccessQuery q=new FireAccessQuery();q.setId(String.valueOf(id));var list=reads.gateways(q);if(list.isEmpty())throw error("装置不存在或无权访问");return list.get(0);}
  private Map<String,Object> lock(Long id,Long revision){gateway(id);var row=mapper.lockGateway(id);if(row==null||!"0".equals(row.get("delFlag")))throw error("装置不存在或已删除");checkRevision(row,revision);return row;}
  private void checkRevision(Map<String,Object> row,Long revision){if(revision==null||((Number)row.get("revision")).longValue()!=revision)throw error("记录已被其他人修改，请重新打开后编辑");}

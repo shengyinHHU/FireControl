@@ -75,7 +75,7 @@ public class SysMenuServiceImpl implements ISysMenuService
     {
         List<SysMenu> menuList = null;
         // 管理员显示所有菜单信息
-        if (SecurityUtils.isAdmin(userId))
+        if (SecurityUtils.isAdmin(userId) || (userId.equals(SecurityUtils.getUserId()) && com.ruoyi.common.utils.StaffPermissionPolicy.isStaff(SecurityUtils.getLoginUser().getUser())))
         {
             menuList = menuMapper.selectMenuList(menu);
         }
@@ -139,7 +139,7 @@ public class SysMenuServiceImpl implements ISysMenuService
     public List<SysMenu> selectMenuTreeByUserId(Long userId)
     {
         List<SysMenu> menus = null;
-        if (SecurityUtils.isAdmin(userId))
+        if (SecurityUtils.isAdmin(userId) || (userId.equals(SecurityUtils.getUserId()) && com.ruoyi.common.utils.StaffPermissionPolicy.isStaff(SecurityUtils.getLoginUser().getUser())))
         {
             menus = menuMapper.selectMenuTreeAll();
         }

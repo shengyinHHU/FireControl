@@ -84,6 +84,22 @@ public class SysPermissionService
                 perms.addAll(menuService.selectMenuPermsByUserId(user.getUserId()));
             }
         }
+        if (com.ruoyi.common.utils.StaffPermissionPolicy.isStaff(user))
+        {
+            // Explicit menu permissions keep client-side buttons and data scopes consistent.
+            perms.clear();
+            for (var menu : menuService.selectMenuList(1L))
+            {
+                if (!"0".equals(menu.getStatus()) || menu.getPerms() == null) continue;
+                for (String permission : menu.getPerms().split(","))
+                {
+                    permission = permission.trim();
+                    if (!permission.isEmpty() && !permission.contains("*") && !com.ruoyi.common.utils.StaffPermissionPolicy.isApproval(permission)) perms.add(permission);
+                }
+            }
+            for (SysRole role : user.getRoles())
+                if ("fire_staff".equals(role.getRoleKey()) && !"1".equals(role.getStatus())) { role.setPermissions(new HashSet<>(perms)); role.setDataScope("1"); }
+        }
         return perms;
     }
 }

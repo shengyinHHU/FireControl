@@ -29,7 +29,7 @@ public class FireVideoClient {
  }
  private void access(){
   if(!config.isEnabled())throw new ServiceException("视频监控未启用");
-  if(!SecurityUtils.isAdmin() && !config.getAllowedUserIds().contains(SecurityUtils.getUserId()))throw new ServiceException("未授权访问此监控账号",403);
+  if(!SecurityUtils.isAdmin() && !com.ruoyi.common.utils.StaffPermissionPolicy.isStaff(SecurityUtils.getLoginUser().getUser()) && !config.getAllowedUserIds().contains(SecurityUtils.getUserId()))throw new ServiceException("未授权访问此监控账号",403);
  }
  @SuppressWarnings("unchecked")
  private Map<String,Object> call(String path,Map<String,Object> business) throws Exception {

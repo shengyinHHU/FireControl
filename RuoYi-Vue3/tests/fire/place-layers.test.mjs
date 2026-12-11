@@ -87,13 +87,18 @@ test('map adapter removes stale markers, does not duplicate after repeated toggl
     setAttribute(k, v) { this.attributes[k] = v } removeAttribute(k) { delete this.attributes[k] }
     replaceChildren(...children) { this.children = children }
   }
+  const frames = new Map(); let frameId = 0
+  const beforeRaf = globalThis.requestAnimationFrame, beforeCancel = globalThis.cancelAnimationFrame
+  globalThis.requestAnimationFrame = callback => { frames.set(++frameId, callback); return frameId }
+  globalThis.cancelAnimationFrame = id => frames.delete(id)
+  const flush = () => { for (const [id, callback] of [...frames]) { frames.delete(id); callback() } }
   const beforeWindow = globalThis.window, beforeDocument = globalThis.document
   globalThis.window = { AMap: { Map: FakeMap, Marker, Pixel: class {}, InfoWindow: class { close() {} }, TileLayer: { Traffic: class {} } } }
   globalThis.document = { createElement: () => new Element() }
   try {
     const adapter = await mountMap({}, { showBoundary: false, onSelect() {}, onPoint() {} })
     const places = [normalizeMapPlace(record('1', 'industry')), normalizeMapPlace(record('2', 'elderly'))]
-    const render = layers => adapter.setFeatures({ places: filterMapPlaces(places, layers), grids: [], cameras: [], devices: [], alarms: [], layers })
+    const render = layers => { adapter.setFeatures({ places: filterMapPlaces(places, layers), grids: [], cameras: [], devices: [], alarms: [], layers }); flush() }
     const markers = () => [...FakeMap.latest.overlays].filter(x => x instanceof Marker)
     render(['重点企业']); assert.equal(markers().length, 1)
     assert.deepEqual(markers()[0].options.position, [118.75, 32.23])
@@ -104,11 +109,11 @@ test('map adapter removes stale markers, does not duplicate after repeated toggl
     for (let i = 0; i < 10; i++) { render(['重点企业']); render([]) }
     assert.equal(markers().length, 0)
     const incident={id:'119:5620',sourceCode:'119',name:'居民家冒烟',placeName:'徐窑小区2栋204室',lng:118.73131816,lat:32.21127354}
-    adapter.setFeatures({places:[],grids:[],cameras:[],devices:[],alarms:[incident],layers:['119警情']})
+    adapter.setFeatures({places:[],grids:[],cameras:[],devices:[],alarms:[incident],layers:['119警情']}); flush()
     assert.equal(markers().length,1,'real map adapter must not remove backend-included 119 outside grid geometry')
     assert.deepEqual(markers()[0].options.position,[118.73131816,32.21127354])
-    adapter.setFeatures({places:[],grids:[],cameras:[],devices:[],alarms:[{...incident,sourceCode:'device'}],layers:['传输装置']})
+    adapter.setFeatures({places:[],grids:[],cameras:[],devices:[],alarms:[{...incident,sourceCode:'device'}],layers:['传输装置']}); flush()
     assert.equal(markers().length,0,'device geographic scope remains unchanged')
     adapter.destroy()
-  } finally { globalThis.window = beforeWindow; globalThis.document = beforeDocument }
+  } finally { globalThis.window = beforeWindow; globalThis.document = beforeDocument; globalThis.requestAnimationFrame = beforeRaf; globalThis.cancelAnimationFrame = beforeCancel }
 })

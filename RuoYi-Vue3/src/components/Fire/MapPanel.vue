@@ -285,7 +285,7 @@
       }}<span>GCJ-02</span>
     </div>
     <PlaceDetail v-if="selectedMapPlace" v-model="databasePlaceOpen"
-      :place-id="selectedMapPlace.id" :map-place="selectedMapPlace" />
+      :place-id="selectedMapPlace.id" :map-place="selectedMapPlace" @changed="placesChanged" />
     <el-dialog v-model="cameraInfoOpen" title="监控点位" class="fire-dialog" width="min(600px, 95vw)" append-to-body>
       <el-descriptions v-if="selectedMapCamera" :column="1" border>
         <el-descriptions-item label="监控名称">{{ selectedMapCamera.name }}</el-descriptions-item>
@@ -306,6 +306,7 @@
 </template>
 <script setup>
 import '@/api/fire/mapPresentation.css'
+import { updateSnapshot } from '@/api/fire/renderCache'
 import { INCIDENT_LAYERS, filterIncidents, incidentSource } from '@/api/fire/incidentPresentation'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -329,11 +330,12 @@ import { attempt } from '@/views/fire/useFire'
 const props = defineProps({
     panoramic: Boolean,
     alarmRows: { type: Array, default: undefined },
+    placeRows: { type: Array, default: undefined },
     focusGrid: String,
     editable: Boolean,
     pickPoint: Boolean,
   }),
-  emit = defineEmits(['place', 'camera', 'device', 'alarm', 'grid', 'pick'])
+  emit = defineEmits(['place', 'camera', 'device', 'alarm', 'grid', 'pick', 'changed'])
 const useRealMap = import.meta.env.VITE_FIRE_MAP_PROVIDER === 'amap',
   sdkContainer = ref()
 const router = useRouter()
@@ -440,7 +442,19 @@ function selectPlace(id) {
     databasePlaceOpen.value = true
   } else emit('place', id)
 }
+function usePlaceSnapshot(rows) {
+  const valid = rows.filter(row => row.coordinateSystem === 'GCJ02').map(normalizeMapPlace).filter(Boolean)
+  updateSnapshot(databasePlaces, valid.slice(0, 5000))
+  databaseTruncated.value = valid.length > 5000; databaseLoading.value = false
+  databaseError.value = ''; databaseNeedsLogin.value = false
+}
+function placesChanged() { emit('changed'); if (props.placeRows === undefined) loadDatabasePlaces() }
+watch(() => props.placeRows, rows => {
+  if (useDatabasePlaces && rows !== undefined) { databaseLoadVersion++; usePlaceSnapshot(rows) }
+})
 async function loadDatabasePlaces() {
+  if (useDatabasePlaces && props.placeRows !== undefined) { databaseLoadVersion++; usePlaceSnapshot(props.placeRows); return }
+
   const version = ++databaseLoadVersion
   databaseError.value = ''
   databaseNeedsLogin.value = !getToken()
@@ -455,7 +469,7 @@ async function loadDatabasePlaces() {
     const response = await listMapPlaces()
     if (disposed || version !== databaseLoadVersion) return
     if (!Array.isArray(response.data)) throw Error('场所数据格式异常')
-    databasePlaces.value = response.data.map(normalizeMapPlace).filter(Boolean)
+    updateSnapshot(databasePlaces, response.data.map(normalizeMapPlace).filter(Boolean))
     databaseTruncated.value = Boolean(response.truncated)
   } catch (e) {
     if (disposed || version !== databaseLoadVersion) return
@@ -479,7 +493,7 @@ async function loadDatabaseCameras() {
     const response = await videoCatalogMap()
     if (disposed || version !== cameraVersion) return
     if (!Array.isArray(response.data?.rows)) throw Error('监控点位格式异常')
-    cameras.value = response.data.rows.filter(validVideoPoint)
+    updateSnapshot(cameras, response.data.rows.filter(validVideoPoint))
     cameraTruncated.value = Boolean(response.data.truncated)
   } catch (e) {
     if (!disposed && version === cameraVersion) { cameras.value = []; cameraError.value = e.message || '监控点位加载失败' }
@@ -615,7 +629,7 @@ function renderMap() {
 watch(
   [shownPlaces, shownGrids, shownCameras, shownDevices, visibleAlarmPoints, layers],
   renderMap,
-  { deep: true },
+  { flush: 'post' },
 )
 watch(draft, (v) => adapter?.setDraft(editing.value ? v : []), { deep: true })
 watch(

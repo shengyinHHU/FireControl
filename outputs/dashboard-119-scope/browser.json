@@ -14,7 +14,7 @@
     "polling continues after stream disconnect",
     "leaving dashboard stops alarm polling and stream lifecycle"
   ],
-  "alarmCalls": 14,
+  "alarmCalls": 13,
   "maxActive": 1,
   "errors": []
 }

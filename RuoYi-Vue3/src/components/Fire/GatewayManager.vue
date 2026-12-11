@@ -1,6 +1,6 @@
 <template>
  <div class="fire-page fire-theme">
-  <div class="fire-page-title"><div><div class="fire-kicker">DEVICE MONITORING</div><h1>传输装置管理</h1><p>管理传输装置，接收消防警情并查看通信报文</p></div><div class="fire-toolbar"><el-button v-if="auth.hasRole('admin')" @click="showUnregistered">待登记报文</el-button><el-button v-if="auth.hasPermi('fire:gateways:add')" type="primary" :icon="Plus" @click="edit(null)">新增传输装置</el-button><el-button :loading="loading" @click="load">刷新记录</el-button></div></div>
+  <div class="fire-page-title"><div><div class="fire-kicker">DEVICE MONITORING</div><h1>传输装置管理</h1><p>管理传输装置，接收消防警情并查看通信报文</p></div><div class="fire-toolbar"><el-button v-if="auth.hasPermi('fire:gateways:unregistered')" @click="showUnregistered">待登记报文</el-button><el-button v-if="auth.hasPermi('fire:gateways:add')" type="primary" :icon="Plus" @click="edit(null)">新增传输装置</el-button><el-button :loading="loading" @click="load">刷新记录</el-button></div></div>
   <el-tabs v-model="mainTab"><el-tab-pane label="传输装置" name="gateways"/><el-tab-pane v-if="canFire('alarms')" label="设备事件" name="alarms"/><el-tab-pane label="通信报文" name="protocolMessages"/></el-tabs>
   <p class="muted device-update-status" role="status">{{ updateState === 'connected' ? '实时更新已连接' : updateState === 'denied' ? '实时更新不可用，请检查登录和权限' : '正在连接实时更新，定期校准' }}</p>
   <DeviceAccessView v-if="mainTab!=='gateways'" embedded :resource="mainTab" :key="mainTab"/>

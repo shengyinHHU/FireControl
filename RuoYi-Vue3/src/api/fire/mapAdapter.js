@@ -1,3 +1,4 @@
+import { createOverlayCache } from './renderCache.js'
 import { isInAlarmScope } from './dachangScope.js'
 import { incidentKind, incidentIcon, incidentSummary, incidentUrgent, incidentEnded, incidentClusterKind } from './incidentPresentation'
 import { clusterPlaces, placeIcon, cameraIcon } from './mapPresentation'
@@ -83,15 +84,20 @@ export async function mountMap(container, { onSelect, onPoint, showBoundary = tr
     updateLabels()
   }
   const traffic = new AMap.TileLayer.Traffic({ autoRefresh: true, interval: 180 })
-  let overlays = [], draft, features, selectedPlace, selectedAlarm
+  let draft, features, selectedPlace, selectedAlarm, frame, destroyed = false, lastFeatures, lastTraffic, lastPoi
+  const overlays = createOverlayCache(items => map.add(items), items => map.remove(items))
   const clusterInfo = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -20) })
-  const redraw = () => { if (features) renderFeatures(features) }
+  const redraw = () => {
+    if (destroyed || frame !== undefined) return
+    frame = requestAnimationFrame(() => { frame = undefined; if (!destroyed && features) renderFeatures(features) })
+  }
   map.on('zoomend', redraw)
   map.on('click', e => { selectedAlarm = null; clusterInfo.close(); redraw(); onPoint([e.lnglat.getLng(), e.lnglat.getLat()]) })
   function renderFeatures({ places, grids, cameras, devices, alarms, layers, showAlarmNames = false }) {
-      map.remove(overlays); overlays = []
+      overlays.begin()
       const marker = (row, type, color) => {
         if (!hasMapCoordinates(row.lng, row.lat)) return
+        overlays.use(`${type}:${row.id}`, [row, selectedPlace === row.id, selectedAlarm === row.id, showAlarmNames, type === 'camera' && map.getZoom() >= 17], () => {
         const element = document.createElement('button')
         element.type = 'button'; element.textContent = `${type === 'alarm' ? (row.sourceCode === '119' ? '119' : '🔥') : '●'} ${row.name}`
         element.style.cssText = `background:#082539;color:${color};border:1px solid ${color};padding:5px 7px;border-radius:3px;white-space:nowrap;cursor:pointer;font-size:11px`
@@ -135,10 +141,12 @@ export async function mountMap(container, { onSelect, onPoint, showBoundary = tr
           element.setAttribute('aria-label', `${incidentSummary(row)}，点击查看完整详情`)
         }
         element.onclick = e => { e.stopPropagation(); if (type === 'place') { selectedPlace = row.id; redraw() }; if (type === 'alarm') { selectedAlarm = row.id; redraw() }; onSelect(type, row.id) }
-        overlays.push(new AMap.Marker({ position: [Number(row.lng), Number(row.lat)], content: element, anchor: type === 'place' || type === 'camera' ? 'center' : 'bottom-center', zIndex: type === 'alarm' ? 220 : 120 }))
+        return new AMap.Marker({ position: [Number(row.lng), Number(row.lat)], content: element, anchor: type === 'place' || type === 'camera' ? 'center' : 'bottom-center', zIndex: type === 'alarm' ? 220 : 120 })
+        })
       }
       clusterPlaces(places, map.getZoom()).forEach(group => {
         if (group.rows.length === 1) { marker(group.rows[0], 'place', '#64cfe8'); return }
+        overlays.use('place-cluster:' + JSON.stringify(group.rows.map(row => row.id).sort()), [group.position, group.rows], () => {
         const button = document.createElement('button')
         button.type = 'button'
         button.className = 'fire-map-cluster'
@@ -157,12 +165,14 @@ export async function mountMap(container, { onSelect, onPoint, showBoundary = tr
           }
           clusterInfo.setContent(list); clusterInfo.open(map, group.position)
         }
-        overlays.push(new AMap.Marker({position: group.position, content: button, anchor: 'center', zIndex: 130}))
+        return new AMap.Marker({position: group.position, content: button, anchor: 'center', zIndex: 130})
+        })
       })
       if (layers.includes('摄像头')) cameras.forEach(p => marker(p, 'camera', '#73dcc3'))
       if (layers.includes('告警设备')) devices.forEach(p => marker(p, 'device', '#e7bd70'))
       clusterPlaces(alarms.filter(isInAlarmScope), map.getZoom()).forEach(group => {
         if (group.rows.length === 1) { marker(group.rows[0], 'alarm', '#fc788b'); return }
+        overlays.use('alarm-cluster:' + JSON.stringify(group.rows.map(row => row.id).sort()), [group.position, group.rows], () => {
         const button = document.createElement('button')
         const kind = incidentClusterKind(group.rows)
         button.type = 'button'; button.className = `fire-incident-cluster kind-${kind}${group.rows.every(incidentEnded) ? ' is-ended' : ''}`
@@ -183,25 +193,34 @@ export async function mountMap(container, { onSelect, onPoint, showBoundary = tr
           }
           clusterInfo.setContent(list); clusterInfo.open(map, group.position)
         }
-        overlays.push(new AMap.Marker({ position:group.position, content:button, anchor:'center', zIndex:220 }))
+        return new AMap.Marker({ position:group.position, content:button, anchor:'center', zIndex:220 })
+        })
       })
       if (layers.includes('网格')) grids.forEach((g, i) => {
         if (!g.polygon?.length) return
+        overlays.use(`grid:${g.id}`, [g, i % 3], () => {
         const polygon = new AMap.Polygon({ path: g.polygon, strokeColor: ['#ceb45f', '#3cba9d', '#49a4cc'][i % 3], fillColor: ['#ceb45f', '#3cba9d', '#49a4cc'][i % 3], fillOpacity: .18, strokeWeight: 2 })
-        polygon.on('click', () => onSelect('grid', g.id)); overlays.push(polygon)
+        polygon.on('click', () => onSelect('grid', g.id)); return polygon
+        })
       })
-      map.add(overlays)
-      if (layers.includes('实时路况')) map.add(traffic); else map.remove(traffic)
-      map.setFeatures(layers.includes('地图POI') ? ['bg', 'road', 'building', 'point'] : ['bg', 'road', 'building'])
+      overlays.end()
+      const trafficEnabled = layers.includes('实时路况'), poiEnabled = layers.includes('地图POI')
+      if (lastTraffic !== trafficEnabled) { if (trafficEnabled) map.add(traffic); else map.remove(traffic); lastTraffic = trafficEnabled }
+      if (lastPoi !== poiEnabled) { map.setFeatures(poiEnabled ? ['bg', 'road', 'building', 'point'] : ['bg', 'road', 'building']); lastPoi = poiEnabled }
     }
   return {
-    setFeatures(value) { features = value; clusterInfo.close(); redraw() },
+    setFeatures(value) {
+      if (destroyed) return
+      const signature = JSON.stringify(value)
+      if (signature === lastFeatures) return
+      lastFeatures = signature; features = value; clusterInfo.close(); redraw()
+    },
     setDraft(path) { if (draft) map.remove(draft); draft = new AMap.Polyline({ path, strokeColor: '#66e6ef', strokeWeight: 3 }); map.add(draft) },
     focus(position) { map.setZoomAndCenter(16, position) },
     zoom(delta) { map.setZoom(map.getZoom() + delta) },
     reset() { fitBoundary() },
     convert(coordinates, from = 'gps') { return new Promise((resolve, reject) => AMap.convertFrom(coordinates, from, (status, result) => status === 'complete' ? resolve(result.locations.map(p => [p.getLng(), p.getLat()])) : reject(Error('坐标转换失败')))) },
-    destroy() { map.destroy() }
+    destroy() { destroyed = true; if (frame !== undefined) cancelAnimationFrame(frame); overlays.clear(); features = null; lastFeatures = null; clusterInfo.close(); map.destroy() }
   }
 }
 

@@ -2,19 +2,20 @@
   <section class="response-guide" aria-label="险情应对措施">
     <h3>险情应对措施</h3>
     <p class="scope">适用于九小场所火灾、居民小区火灾、电动车起火等火灾类突发事件。请根据现场核查结果选择处置类别。</p>
-    <h4>通用第一步 · 接报与研判</h4>
+    <details><summary>查看处置参考</summary><h4>接报与研判</h4>
     <ol>
       <li>收到火情信息。</li>
       <li>开展信息研判：审核起火地点、起火物、有无人员被困、有无伤亡、火势大小、报警人联系方式，核查信息内容真伪。</li>
     </ol>
+    </details>
     <label class="category-label" :for="selectId">处置类别</label>
     <select :id="selectId" :value="modelValue" :disabled="disabled" @change="$emit('update:modelValue', $event.target.value)">
-      <option value="">请选择（非火灾类事件可不选）</option>
+      <option value="">请选择处置类别</option>
       <option value="普通事件">普通事件</option>
       <option value="一般及较大突发事件 / 敏感突发事件">一般及较大突发事件 / 敏感突发事件</option>
     </select>
-    <div v-if="modelValue" class="branch" :class="{ elevated: modelValue !== '普通事件' }">
-      <h4>{{ modelValue }}</h4>
+    <details v-if="modelValue" class="branch" :class="{ elevated: modelValue !== '普通事件' }">
+      <summary>{{ modelValue }} · 处置参考</summary>
       <template v-if="modelValue === '普通事件'">
         <p class="criteria">判定参考：初期小火、火势可控、无人员伤亡、无蔓延风险。</p>
         <ol>
@@ -35,8 +36,8 @@
           <li>持续跟踪火情处置进展，直至事件处置闭环。</li>
         </ol>
       </template>
-      <p class="scope">以上为处置流程指引。请在下方记录实际采取的措施、报送情况及处理结果。</p>
-    </div>
+      <p class="scope">以上为现场处置参考，不增加系统审批节点。系统统一按“处置提交 → 审批闭环”办理。</p>
+    </details>
   </section>
 </template>
 <script setup>

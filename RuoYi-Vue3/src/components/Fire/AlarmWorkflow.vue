@@ -1,7 +1,7 @@
 <template>
   <section aria-label="共享处置流程">
-    <h3>协同处置 · {{ workflowStateLabel(workflow?.state) }}</h3>
-    <p class="muted">此处为本平台共享处置状态，与来源案件状态分别记录。每 5 秒同步。</p>
+    <h3>警情处置 · {{ workflowStateLabel(workflow?.state) }}</h3>
+    <p class="muted">处置提交 → 审批闭环；记录自动同步。</p>
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
     <el-alert v-if="submitError" :title="submitError" type="warning" :closable="false" />
     <el-button @click="load" :disabled="saving">刷新流程</el-button>
@@ -38,15 +38,9 @@ const workflow = ref(null), category = ref(''), note = ref(''), error = ref(''),
 let pendingRequest = null, draftVersion = null
 let timer, disposed = false, loading = false
 const stageGuide = computed(() => ({
-  intake: '核实起火地点、起火物、被困与伤亡情况、火势及报警人联系方式，记录信息真伪和研判依据。',
-  initial_response: '立即报告站队领导、新区应急响应中心及消防、公安等部门；同步到场配合专业救援，在职责范围内开展先期处置，不违规开展专业灭火。记录电话及信息报送站主要领导、分管领导、队室负责人的情况，并填写信息快报。',
-  duty_review: '值班领导审核火情信息和处置说明，填写审核意见。',
-  team_review: '站带队领导审阅先期处置及信息快报，填写审阅意见。',
-  chief_sign: '主要领导审签信息快报，填写审签意见。',
-  reporting: '记录报送街道办事处总值班室、新区应急响应中心的时间、方式、接收人及报送内容。本操作仅登记报送情况。',
-  tracking: '持续跟踪火情，记录处置进展；处置结束后填写结果并申请闭环。',
-  closure_review: '核查报送及处置记录，填写闭环审核意见。',
-  closed: '本次处置已闭环，可查看完整办理记录。'
+  intake: '填写核查情况、实际措施、报送情况和处置结果，提交审批。',
+  closure_review: '核查处置记录并填写审批意见，通过后闭环；需补充时退回处置。',
+  closed: '已闭环，可查看完整处置记录。'
 }[workflow.value?.state] || '请查看当前流程。'))
 const url = () => `/fire/alarms/${encodeURIComponent(props.alarmId)}/workflow`
 async function load() {

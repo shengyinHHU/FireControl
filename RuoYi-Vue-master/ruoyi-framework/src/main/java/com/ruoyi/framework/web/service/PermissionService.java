@@ -154,6 +154,7 @@ public class PermissionService
      */
     private boolean hasPermissions(Set<String> permissions, String permission)
     {
+        if (com.ruoyi.common.utils.StaffPermissionPolicy.isStaff(SecurityUtils.getLoginUser().getUser()) && com.ruoyi.common.utils.StaffPermissionPolicy.isApproval(permission)) return false;
         return permissions.contains(Constants.ALL_PERMISSION) || permissions.contains(StringUtils.trim(permission));
     }
 }

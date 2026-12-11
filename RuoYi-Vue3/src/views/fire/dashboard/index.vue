@@ -95,6 +95,8 @@
         <MapPanel
           ref="map"
           :alarm-rows="displayAlarms"
+          :place-rows="placesLoaded ? places : undefined"
+          @changed="refreshResources"
           :panoramic="wideMap"
           @place="showPlace"
           @camera="showCamera"
@@ -241,6 +243,7 @@
   </div>
 </template>
 <script setup>
+import { updateSnapshot } from '@/api/fire/renderCache'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -310,7 +313,6 @@ const screen = ref(),
   liveEventStats = ref({}),
   places = ref([]),
   alarms = ref([]),
-  cameras = ref([]),
   search = ref(''),
   category = ref(''),
   source = ref('全部'),
@@ -374,6 +376,7 @@ const gatewayStats = computed(() => [
 let polling,
   alarmPolling,
   controlPolling,
+  streamRefreshTimer,
   alarmFollowup,
   stopAlarmStream,
   alarmBusy = false,
@@ -385,7 +388,7 @@ let polling,
 async function refreshAlarmStats() {
   if (alarmStatsBusy || disposed) return
   alarmStatsBusy = true
-  try { const data = await deviceAlarmStats(); if (!disposed) liveEventStats.value = data }
+  try { const data = await deviceAlarmStats(); if (!disposed) updateSnapshot(liveEventStats, data) }
   catch { /* Retain last successful counters; the next alarm refresh retries independently. */ }
   finally { alarmStatsBusy = false }
 }
@@ -401,7 +404,7 @@ async function refreshAlarms() {
     if (response.control.revision !== alarmControl.value.revision || response.control.paused || !response.available) {
       refreshAlarmControl(); return
     }
-    alarms.value = response.rows.filter(isInAlarmScope)
+    updateSnapshot(alarms, response.rows.filter(isInAlarmScope))
     const simulationId = typeof route.query.simulation === 'string' ? route.query.simulation : ''
     const { fresh, pendingCount } = alarmSignals.update(alarms.value, simulationId)
     if (simulationId && alarms.value.some(row => row.id === simulationId && row.isSimulation)) {
@@ -429,17 +432,22 @@ async function refreshResources() {
   if (busy || disposed) return
   busy = true
   try {
-    const [s, p, c] = await Promise.all([
+    const [s, p, c] = await Promise.allSettled([
       fire.dashboard(),
       listDashboardPlaces(),
-      canFire('cameras') ? fire.list('cameras', { pageSize: 1000 }) : Promise.resolve({ rows: [], total: 0 }),
+      canFire('cameras') ? fire.list('cameras', { pageSize: 1 }) : Promise.resolve({ rows: [], total: 0 }),
     ])
     if (disposed) return
-    stats.value = { ...s.data, total: p.total, cameras: c.total }
-    places.value = p.rows
-    placesLoaded.value = true
-    cameras.value = c.rows
-    error.value = ''
+    const nextStats = { ...stats.value, ...(s.status === 'fulfilled' ? s.value.data : {}) }
+    if (p.status === 'fulfilled') {
+      updateSnapshot(places, p.value.rows)
+      placesLoaded.value = true
+      nextStats.total = p.value.total
+    }
+    if (c.status === 'fulfilled') nextStats.cameras = c.value.total
+    updateSnapshot(stats, nextStats)
+    const failures = [s, p, c].flatMap((result, index) => result.status === 'rejected' ? [`${['统计', '场所', '监控'][index]}：${result.reason?.message || '加载失败'}`] : [])
+    error.value = failures.join('；')
     map.value?.refresh()
   } catch (e) { if (!disposed) error.value = e.message }
   finally { busy = false }
@@ -492,7 +500,11 @@ onMounted(() => {
   // Independent of the SQL snapshot: a slow/failed import query must not prevent global pause.
   controlPolling = setInterval(refreshAlarmControl, 3000)
   if (canFire('alarms')) stopAlarmStream = startAlarmStream({
-    url: import.meta.env.VITE_APP_BASE_API + '/fire/alarms/stream', getToken, onChange: () => { refreshAlarmControl(); refreshAlarms() },
+    url: import.meta.env.VITE_APP_BASE_API + '/fire/alarms/stream', getToken, onChange: () => {
+      // Coalesce bursts without postponing the first scheduled refresh.
+      if (streamRefreshTimer || disposed) return
+      streamRefreshTimer = setTimeout(() => { streamRefreshTimer = null; refreshAlarmControl(); refreshAlarms() }, 150)
+    },
   })
 })
 onBeforeUnmount(() => {
@@ -503,6 +515,7 @@ onBeforeUnmount(() => {
   clearInterval(alarmPolling)
   clearInterval(controlPolling)
   clearTimeout(alarmFollowup)
+  clearTimeout(streamRefreshTimer)
   stopAlarmStream?.()
 })
 </script>

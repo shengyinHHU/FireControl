@@ -99,12 +99,12 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--mode
     assert.equal(await labels.first().isVisible(), false)
     assert.equal(await markers.count(), 2)
     checks.push('zoom 17 shows bounded/ellipsized labels; zooming out hides names; click still reaches canonical video player and its error state')
-    for (let i = 0; i < 3; i++) { await toggle.click(); assert.equal(await markers.count(), 0); await toggle.click(); await markers.first().waitFor(); assert.equal(await markers.count(), 2) }
+    for (let i = 0; i < 3; i++) { await toggle.click(); await page.waitForFunction(() => document.querySelectorAll('.fire-map-camera-marker').length === 0); assert.equal(await markers.count(), 0); await toggle.click(); await markers.first().waitFor(); assert.equal(await markers.count(), 2) }
     await page.locator('.map-search input').fill('不存在的摄像头'); await page.waitForFunction(() => document.querySelectorAll('.fire-map-camera-marker').length === 0)
     await page.locator('.map-search input').fill(''); await markers.first().waitFor()
     checks.push('layer toggles and search remove stale markers with no duplicate accumulation')
     await page.setViewportSize({ width: 390, height: 844 }); await page.locator('.map-layer-toggle').click()
-    await page.evaluate(() => window.__map.setZoom(17)); await markers.first().scrollIntoViewIfNeeded(); await markers.first().click()
+    await page.evaluate(() => window.__map.setZoom(17)); await page.locator(".fire-map-camera-marker.show-name").first().waitFor(); await markers.first().scrollIntoViewIfNeeded(); await markers.first().click()
     await info.getByText(camera.deviceCode, { exact: true }).waitFor(); await page.waitForTimeout(350)
     const dialogBox = await info.boundingBox(); assert.ok(dialogBox.x >= 0 && dialogBox.x + dialogBox.width <= 391)
     await page.screenshot({ path: output + '/narrow-dialog.png' })

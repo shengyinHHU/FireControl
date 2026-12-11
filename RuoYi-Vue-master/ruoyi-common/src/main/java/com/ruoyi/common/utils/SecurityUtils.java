@@ -143,6 +143,7 @@ public class SecurityUtils
      */
     public static boolean hasPermi(String permission)
     {
+        if (StaffPermissionPolicy.isStaff(getLoginUser().getUser()) && StaffPermissionPolicy.isApproval(permission)) return false;
         return hasPermi(getLoginUser().getPermissions(), permission);
     }
 
